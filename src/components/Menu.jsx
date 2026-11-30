@@ -1,0 +1,48 @@
+import { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { AlignJustify, Earth, Funnel, Image } from "lucide-react";
+
+gsap.registerPlugin(useGSAP);
+
+const tabs = [
+  { label: "Globe", Icon: Earth },
+  { label: "Gallery", Icon: Image },
+  { label: "List", Icon: AlignJustify },
+];
+
+function Menu() {
+  const [active, setActive] = useState(0);
+  const pill = useRef();
+
+  useGSAP(() => {
+    gsap.to(pill.current, { x: active * 110, duration: 0.5, ease: "power3.out" });
+  }, [active]);
+
+  return (
+    <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-[#5b5b5b] bg-linear-to-b from-[#1c1c1c] to-[#292929] p-[5px]">
+      <div className="relative flex items-center gap-4 rounded-full border border-[#1d1d1d] bg-[#0a0a0a] p-2">
+        <div
+          ref={pill}
+          className="absolute top-2 left-2 h-10 w-[94px] rounded-full bg-[#1d1d1d] shadow-[inset_0_1px_2px_rgba(255,255,255,0.2),inset_0_-1px_2px_rgba(0,0,0,0.3)]"
+        />
+        {tabs.map((tab, i) => (
+          <button
+            key={tab.label}
+            onClick={() => setActive(i)}
+            className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 text-base text-white transition-opacity ${active === i ? "" : "opacity-70"}`}
+          >
+            <tab.Icon size={16} />
+            {tab.label}
+          </button>
+        ))}
+        <div className="h-[26px] w-1 rounded-full bg-[#1d1d1d] shadow-[inset_0_1px_2px_rgba(255,255,255,0.2),inset_0_-1px_2px_rgba(0,0,0,0.3)]" />
+        <button className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d]">
+          <Funnel size={18} color="white" />
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+export default Menu;
