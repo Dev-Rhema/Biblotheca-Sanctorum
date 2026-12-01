@@ -80,7 +80,7 @@ void main() {
 
     vec3 colour = vec3(0.0);
 
-    colour = generateStars(pixelCoords);
+    colour = generateStars(pixelCoords) * 0.4;
 
     gl_FragColor = vec4(colour, 1.0);
 }
