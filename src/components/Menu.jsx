@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { CustomEase } from "gsap/CustomEase";
 import { AlignJustify, Earth, Funnel, Image, Search } from "lucide-react";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, CustomEase);
+
+const ease = CustomEase.create("menu", "0.85,0,0,1");
 
 const tabs = [
   { label: "Globe", Icon: Earth },
@@ -25,7 +28,7 @@ function Menu() {
   }, []);
 
   useGSAP(() => {
-    gsap.to(pill.current, { x: active * 110, duration: 0.5, ease: "power3.out" });
+    gsap.to(pill.current, { x: active * 110, duration: 0.5, ease });
   }, [active]);
 
   return (

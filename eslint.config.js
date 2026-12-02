@@ -19,8 +19,4 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
-  {
-    files: ["**/*.svelte.js"],
-    languageOptions: { globals: { $state: "readonly" } },
-  },
 ]);

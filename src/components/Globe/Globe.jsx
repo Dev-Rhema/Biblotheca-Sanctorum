@@ -1,20 +1,55 @@
-import { useEffect, useRef } from "react";
-import { mountGlobe } from "./mountGlobe.svelte.js";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import { AgXToneMapping } from "three";
 import saints from "../../data/saints";
+import Camera from "./Camera";
+import Stars from "./Stars";
+import Earth from "./Earth";
+import Constellations from "./Constellations";
+import { CAMERA, DEFAULT_STYLES, DEFAULT_THRESHOLDS, sunPosition } from "./utils";
 
-function Globe() {
-  const container = useRef();
+const GL = { toneMapping: AgXToneMapping };
 
-  useEffect(() => {
-    const globe = mountGlobe(container.current, {
-      types: ["saint"],
-      points: saints,
-    });
+function Globe({ points = saints, connections = [], pointStyles, thresholds = DEFAULT_THRESHOLDS, onSelect }) {
+  const [selected, setSelected] = useState();
+  const selectedRef = useRef();
 
-    return () => globe.destroy();
-  }, []);
+  const pointsMap = useMemo(() => Object.fromEntries(points.map((point) => [point.id, point])), [points]);
+  const styles = useMemo(() => ({ ...DEFAULT_STYLES, ...pointStyles }), [pointStyles]);
 
-  return <div ref={container} className="fixed inset-0" />;
+  const select = useCallback(
+    (id) => {
+      selectedRef.current = id;
+      setSelected(id);
+      onSelect?.(id);
+    },
+    [onSelect],
+  );
+
+  return (
+    <div className="fixed inset-0">
+      <Canvas gl={GL} camera={CAMERA}>
+        <Camera point={pointsMap[selected]} />
+        <ambientLight intensity={0.7} />
+        <Stars selectedRef={selectedRef} onSelect={select}>
+          <directionalLight color="#eeeee7" intensity={14} position={sunPosition} />
+          <Constellations />
+          <Suspense fallback={null}>
+            <Earth
+              points={points}
+              connections={connections}
+              pointsMap={pointsMap}
+              styles={styles}
+              thresholds={thresholds}
+              selected={selected}
+              selectedRef={selectedRef}
+              onSelect={select}
+            />
+          </Suspense>
+        </Stars>
+      </Canvas>
+    </div>
+  );
 }
 
 export default Globe;
