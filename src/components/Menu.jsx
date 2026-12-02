@@ -29,8 +29,8 @@ function Menu() {
   }, [active]);
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 grid grid-cols-[1fr_auto_1fr] items-center px-10 pb-6 text-base leading-[1.2] text-white">
-      <span className="font-mono text-white/80">{time}</span>
+    <footer className="fixed inset-x-0 bottom-0 grid grid-cols-[1fr_auto_1fr] items-center px-10 pb-6 leading-[1.2] text-white">
+      <span className="font-mono text-sm text-white/80 2xl:text-base">{time}</span>
       <nav className="rounded-full border border-[#5b5b5b] bg-linear-to-b from-[#1c1c1c] to-[#292929] p-[5px]">
         <div className="relative flex items-center gap-4 rounded-full border border-[#1d1d1d] bg-[#0a0a0a] p-2">
           <div
@@ -41,7 +41,7 @@ function Menu() {
             <button
               key={tab.label}
               onClick={() => setActive(i)}
-              className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 tracking-[-0.04em] transition-opacity ${active === i ? "" : "opacity-50"}`}
+              className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 text-sm tracking-[-0.04em] transition-opacity 2xl:text-base ${active === i ? "" : "opacity-50"}`}
             >
               <tab.Icon size={16} />
               {tab.label}
@@ -53,7 +53,7 @@ function Menu() {
           </button>
         </div>
       </nav>
-      <button className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 tracking-[-0.04em]">
+      <button className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.04em] 2xl:text-base">
         <Funnel size={16} />
         Filter
       </button>
