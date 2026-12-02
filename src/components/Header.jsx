@@ -23,7 +23,7 @@ const isToday = nextFeast(saint) === 0;
 
 function Header() {
   return (
-    <header className="relative grid grid-cols-[1fr_auto_1fr] items-center text-base leading-[1.2] tracking-[-0.04em] text-white">
+    <header className="relative grid grid-cols-[1fr_auto_1fr] items-center text-base leading-[1.2] tracking-[-0.02em] text-white">
       <img src="/Logo.svg" alt="Biblotheca Sanctorum" className="h-10" />
       <div className="flex h-10 items-center gap-2 rounded-full bg-[#1a1a1a] p-0.5 pr-4">
         {saint.picture && (

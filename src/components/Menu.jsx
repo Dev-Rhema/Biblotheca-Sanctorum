@@ -41,7 +41,7 @@ function Menu() {
             <button
               key={tab.label}
               onClick={() => setActive(i)}
-              className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 text-sm tracking-[-0.04em] transition-opacity 2xl:text-base ${active === i ? "" : "opacity-50"}`}
+              className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 text-sm tracking-[-0.02em] transition-opacity 2xl:text-base ${active === i ? "" : "opacity-50"}`}
             >
               <tab.Icon size={16} />
               {tab.label}
@@ -53,7 +53,7 @@ function Menu() {
           </button>
         </div>
       </nav>
-      <button className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.04em] 2xl:text-base">
+      <button className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.02em] 2xl:text-base">
         <Funnel size={16} />
         Filter
       </button>
