@@ -32,9 +32,9 @@ function Visualizer() {
   return (
     <button
       onClick={() => (audio.current.paused ? audio.current.play() : audio.current.pause())}
-      className="flex size-8 cursor-pointer items-center justify-center justify-self-end rounded-full bg-[#1a1a1a]"
+      className="flex size-8 cursor-pointer max-md:size-5 md:max-xl:size-[26px] items-center justify-center justify-self-end rounded-full bg-[#1a1a1a]"
     >
-      <svg viewBox="0 0 24 12" className="w-6">
+      <svg viewBox="0 0 24 12" className="w-6 max-md:w-[15px] md:max-xl:w-5">
         <path ref={path} fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
       <audio

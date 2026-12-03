@@ -23,11 +23,11 @@ const isToday = nextFeast(saint) === 0;
 
 function Header() {
   return (
-    <header className="relative grid grid-cols-[1fr_auto_1fr] items-center text-base leading-[1.2] tracking-[-0.02em] text-white">
-      <img src="/Logo.svg" alt="Biblotheca Sanctorum" className="h-10" />
-      <div className="flex h-10 items-center gap-2 rounded-full bg-[#1a1a1a] p-0.5 pr-4">
+    <header className="relative grid grid-cols-[1fr_auto_1fr] items-center text-base leading-[1.2] tracking-[-0.02em] text-white max-md:grid-cols-2 max-md:gap-y-6 max-md:text-sm md:max-xl:text-sm">
+      <img src="/Logo.svg" alt="Biblotheca Sanctorum" className="h-10 max-md:h-6 md:max-xl:h-7" />
+      <div className="flex h-10 items-center gap-2 rounded-full bg-[#0f0f0f] pr-4 max-md:col-span-2 max-md:row-start-2 max-md:max-w-full max-md:justify-self-center md:max-xl:h-7 md:max-xl:pr-2">
         {saint.picture && (
-          <div className="size-9 overflow-hidden rounded-full border-2 border-[#0a0a0a]">
+          <div className="size-10 shrink-0 overflow-hidden rounded-full border-4 border-[#2e2e2e] md:max-xl:size-7">
             <img
               src={saint.picture}
               alt={saint.name}
@@ -35,8 +35,8 @@ function Header() {
             />
           </div>
         )}
-        <span className="ml-1">{isToday ? "Today:" : "Next:"}</span>
-        <span className="text-white/40">
+        <span className="ml-1 max-xl:-ml-1">{isToday ? "Today:" : "Next:"}</span>
+        <span className="truncate text-white/40">
           Feast Day of <span className="text-white">Saint {saint.name}</span>
         </span>
       </div>

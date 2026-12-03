@@ -6,7 +6,7 @@ import Camera from "./Camera";
 import Stars from "./Stars";
 import Earth from "./Earth";
 import Constellations from "./Constellations";
-import { CAMERA, DEFAULT_STYLES, DEFAULT_THRESHOLDS, sunPosition } from "./utils";
+import { CAMERA, DEFAULT_STYLES, DEFAULT_THRESHOLDS, screen, sunPosition } from "./utils";
 
 const GL = { toneMapping: AgXToneMapping };
 
@@ -33,7 +33,7 @@ function Globe({ points = saints, connections = [], pointStyles, thresholds = DE
         <ambientLight intensity={0.7} />
         <Stars selectedRef={selectedRef} onSelect={select}>
           <directionalLight color="#eeeee7" intensity={14} position={sunPosition} />
-          <Constellations />
+          {screen(false, false, true) && <Constellations />}
           <Suspense fallback={null}>
             <Earth
               points={points}

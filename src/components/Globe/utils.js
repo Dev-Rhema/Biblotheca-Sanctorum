@@ -2,11 +2,14 @@ import { Vector3 } from "three";
 
 export const responsive = (base, sm) => (window.innerWidth >= 500 ? sm : base);
 
+export const screen = (mobile, tablet, desktop) =>
+  window.innerWidth < 768 ? mobile : window.innerWidth < 1280 ? tablet : desktop;
+
 export const planetRadius = responsive(0.7, 1);
 
 export const sunPosition = new Vector3(-5, 8, -12);
 
-export const CAMERA = { fov: 15, far: 2000, position: [13.675044592268783, 2.510300430176524, 2.370115089691584] };
+export const CAMERA = { fov: screen(17.45, 19, 15), far: 2000, position: [13.675044592268783, 2.510300430176524, 2.370115089691584] };
 
 export const easeOutQuad = (t) => t * (2 - t);
 

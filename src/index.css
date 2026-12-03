@@ -4,4 +4,5 @@
 @theme {
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "Chivo Mono", monospace;
+  --breakpoint-xs: 27.5rem;
 }
