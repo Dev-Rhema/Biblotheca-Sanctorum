@@ -1,5 +1,6 @@
 import saints from "../data/saints";
 import Visualizer from "./Visualizer";
+import WavingLogo from "./WavingLogo";
 
 const months = Array.from({ length: 12 }, (_, i) =>
   new Date(2000, i).toLocaleString("en-US", { month: "long" }),
@@ -24,7 +25,7 @@ const isToday = nextFeast(saint) === 0;
 function Header() {
   return (
     <header className="relative grid grid-cols-[1fr_auto_1fr] items-center text-base leading-[1.2] tracking-[-0.02em] text-white max-md:grid-cols-2 max-md:gap-y-6 max-md:text-sm md:max-xl:text-sm">
-      <img src="/Logo.svg" alt="Biblotheca Sanctorum" className="h-10 max-md:h-6 md:max-xl:h-7" />
+      <WavingLogo src="/Logo.svg" alt="Biblotheca Sanctorum" className="w-[51.31px] max-md:w-[30.79px] md:max-xl:w-[35.92px]" />
       <div className="flex h-10 items-center gap-2 rounded-full bg-[#0f0f0f] pr-4 max-md:col-span-2 max-md:row-start-2 max-md:max-w-full max-md:justify-self-center md:max-xl:h-7 md:max-xl:pr-2">
         {saint.picture && (
           <div className="size-10 shrink-0 overflow-hidden rounded-full border-4 border-[#2e2e2e] md:max-xl:size-7">
