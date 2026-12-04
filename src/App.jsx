@@ -2,6 +2,8 @@ import { useState } from "react";
 import Header from "./components/Header";
 import Menu from "./components/Menu";
 import List from "./components/List";
+import Spotlight from "./components/Spotlight";
+import Gallery from "./components/Gallery";
 import Globe from "./components/Globe/Globe";
 
 function App() {
@@ -12,6 +14,12 @@ function App() {
       <div className={view === 0 ? "" : "hidden"}>
         <Globe />
       </div>
+      {view === 1 && (
+        <>
+          <Gallery />
+          <Spotlight />
+        </>
+      )}
       {view === 2 && <List />}
       <Header />
       <Menu active={view} onChange={setView} />
