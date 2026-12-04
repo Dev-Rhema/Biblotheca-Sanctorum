@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { CanvasTexture, DoubleSide, MathUtils, PlaneGeometry, TextureLoader, Vector3 } from "three";
 import saints from "../data/saints";
@@ -51,28 +51,37 @@ const hash = (text) => {
   return Math.abs(h);
 };
 
-const LABEL_FONT = "600 72px 'Bodoni Moda', serif";
+const LABEL_WIDTH = 1024;
+const LABEL_SIZE = 0.062;
+const LINE_HEIGHT = 1.2;
+const fontReady = document.fonts.load("600 16px 'Bodoni Moda'");
 const labels = new Map();
 
-const getLabel = (text) => {
-  if (labels.has(text)) return labels.get(text);
+const getLabel = (text, aspect) => {
+  const key = `${text}|${aspect}`;
+  if (labels.has(key)) return labels.get(key);
+
+  const fontSize = (LABEL_WIDTH * LABEL_SIZE) / aspect;
+  const font = `600 ${fontSize}px 'Bodoni Moda', serif`;
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.font = font;
+  const lines = text.split(" ").reduce((rows, word) => {
+    const line = rows.length ? `${rows.at(-1)} ${word}` : word;
+    if (rows.length && ctx.measureText(line).width <= LABEL_WIDTH) rows[rows.length - 1] = line;
+    else rows.push(word);
+    return rows;
+  }, []);
+
+  canvas.width = LABEL_WIDTH;
+  canvas.height = Math.ceil(lines.length * fontSize * LINE_HEIGHT);
+  ctx.font = font;
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "top";
+  lines.forEach((line, i) => ctx.fillText(line, 0, i * fontSize * LINE_HEIGHT));
+
   const texture = new CanvasTexture(canvas);
-  const draw = () => {
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = LABEL_FONT;
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width);
-    texture.needsUpdate = true;
-  };
-  draw();
-  document.fonts.load(LABEL_FONT).then(draw);
-  labels.set(text, texture);
+  labels.set(key, texture);
   return texture;
 };
 
@@ -94,9 +103,12 @@ function MediaPlane({ position, size, saint, chunk, grid }) {
   const material = useRef();
   const label = useRef();
   const opacity = useRef(0);
+  use(fontReady);
   const texture = useLoader(TextureLoader, saint.picture);
-  const width = (size * texture.image.width) / texture.image.height;
-  const labelHeight = size * 0.11;
+  const aspect = texture.image.width / texture.image.height;
+  const width = size * aspect;
+  const name = getLabel(`St. ${saint.name}`, aspect);
+  const nameHeight = (width * name.image.height) / name.image.width;
 
   useFrame(() => {
     const cam = grid.current;
@@ -119,12 +131,8 @@ function MediaPlane({ position, size, saint, chunk, grid }) {
       <mesh scale={[width, size, 1]} geometry={GEOMETRY}>
         <meshBasicMaterial ref={material} map={texture} transparent opacity={0} side={DoubleSide} />
       </mesh>
-      <mesh
-        position={[0, -size / 2 - labelHeight * 0.7, 0]}
-        scale={[labelHeight * 8, labelHeight, 1]}
-        geometry={GEOMETRY}
-      >
-        <meshBasicMaterial ref={label} map={getLabel(`St. ${saint.name}`)} transparent opacity={0} depthWrite={false} />
+      <mesh position={[0, -size * 0.54 - nameHeight / 2, 0]} scale={[width, nameHeight, 1]} geometry={GEOMETRY}>
+        <meshBasicMaterial ref={label} map={name} transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>
   );
