@@ -20,7 +20,6 @@ const nextFeast = (s) =>
   );
 
 const saint = saints.reduce((a, b) => (nextFeast(b) < nextFeast(a) ? b : a));
-const isToday = nextFeast(saint) === 0;
 
 function Header() {
   return (
@@ -36,7 +35,7 @@ function Header() {
             />
           </div>
         )}
-        <span className="ml-1 max-xl:-ml-1">{isToday ? "Today:" : "Next:"}</span>
+        <span className="ml-1 max-xl:-ml-1">Today:</span>
         <span className="truncate text-white/40">
           Feast Day of <span className="text-white">Saint {saint.name}</span>
         </span>

@@ -1,8 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Chivo+Mono&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400&family=Chivo+Mono&display=swap");
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "Chivo Mono", monospace;
+  --font-serif: "Bodoni Moda", Didot, serif;
   --breakpoint-xs: 27.5rem;
 }

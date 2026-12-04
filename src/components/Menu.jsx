@@ -17,8 +17,7 @@ const tabs = [
 const formatTime = () =>
   new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-function Menu() {
-  const [active, setActive] = useState(0);
+function Menu({ active, onChange }) {
   const [time, setTime] = useState(formatTime);
   const pill = useRef();
   const buttons = useRef([]);
@@ -53,7 +52,7 @@ function Menu() {
               ref={(el) => {
                 buttons.current[i] = el;
               }}
-              onClick={() => setActive(i)}
+              onClick={() => onChange(i)}
               className={`relative flex h-10 w-[94px] cursor-pointer items-center justify-center gap-1.5 text-sm tracking-[-0.02em] transition-opacity max-md:w-auto max-md:flex-1 max-md:gap-1 max-md:text-xs md:max-xl:h-8 md:max-xl:w-[76px] 2xl:text-base ${active === i ? "" : "opacity-50"}`}
             >
               <tab.Icon size={16} className="max-md:size-3.5" />
