@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -10,6 +10,8 @@ const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const TRAVEL = 321;
 const wrap = gsap.utils.wrap(-13, 13);
 const clamp = gsap.utils.clamp(-1, 1);
+const FOLDS = ["absolute inset-0 origin-bottom -translate-y-full -rotate-x-120", "", "absolute inset-0 origin-top translate-y-full rotate-x-120"];
+const SHIFTS = ["translate-y-full", "", "-translate-y-full"];
 
 const sections = Object.entries(
   Object.groupBy(
@@ -25,13 +27,33 @@ function List() {
   const blocks = useRef([]);
   const letters = useRef([]);
   const pos = useRef({ v: LETTERS.indexOf(active) });
+  const spacer = useRef();
+  const panel = useRef();
+  const contents = useRef([]);
+  const follow = useRef();
+
+  useEffect(() => {
+    const size = () =>
+      gsap.set(spacer.current, {
+        height: contents.current[1].offsetHeight - panel.current.offsetHeight + scroller.current.clientHeight,
+      });
+    const observer = new ResizeObserver(size);
+    observer.observe(contents.current[1]);
+    observer.observe(panel.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useGSAP(() => {
+    follow.current = gsap.quickTo(contents.current, "y", { duration: 0.8, ease: "power3" });
+  }, []);
 
   const top = (i) => blocks.current[i].offsetTop - blocks.current[0].offsetTop;
 
   const update = () => {
     const { scrollTop, scrollHeight, clientHeight } = scroller.current;
+    follow.current(-scrollTop);
     gsap.set(thumb.current, { y: (scrollTop / (scrollHeight - clientHeight)) * TRAVEL });
-    setActive(sections.findLast((_, i) => top(i) <= scrollTop + 120)[0]);
+    setActive(sections.findLast((_, i) => top(i) <= scrollTop + 40)[0]);
   };
 
   const render = () =>
@@ -67,47 +89,60 @@ function List() {
 
   return (
     <>
-      <div
-        ref={scroller}
-        onScroll={update}
-        className="fixed inset-0 overflow-y-auto px-10 pt-[113px] pr-[104px] pb-[140px] text-white [scrollbar-width:none] mask-[linear-gradient(transparent_80px,black_100px,black_calc(100%-110px),transparent_calc(100%-90px))] max-md:px-6 max-md:pt-[150px] max-md:pr-20 max-md:mask-[linear-gradient(transparent_116px,black_136px,black_calc(100%-110px),transparent_calc(100%-90px))] md:max-xl:px-8 md:max-xl:pt-[90px] md:max-xl:pr-24"
-      >
-        {sections.map(([letter, group], i) => (
-          <section
-            key={letter}
-            ref={(el) => {
-              blocks.current[i] = el;
-            }}
-            className="mt-16 first:mt-0"
-          >
-            <h2 className="font-serif text-[46px] leading-none max-md:text-4xl">
-              {letter}
-            </h2>
-            <ul className="mt-6 columns-2 gap-10 max-md:columns-1">
-              {group.map((saint) => (
-                <li
-                  key={saint.id}
-                  className="flex h-[60px] break-inside-avoid items-center gap-4 border-b border-[#1d1d1d] max-md:h-[52px] max-md:gap-3"
+      <div ref={scroller} onScroll={update} className="fixed inset-0 overflow-y-auto [scrollbar-width:none]">
+        <div ref={spacer} />
+      </div>
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
+        <div className="relative perspective-[400px] transform-3d">
+          {FOLDS.map((fold, f) => (
+            <div
+              key={f}
+              ref={f === 1 ? panel : undefined}
+              aria-hidden={f !== 1}
+              className={`h-[80vh] w-screen overflow-hidden ${fold}`}
+            >
+              <div className={`h-full ${SHIFTS[f]}`}>
+                <div
+                  ref={(el) => {
+                    contents.current[f] = el;
+                  }}
+                  className="px-10 pr-[104px] max-md:px-6 max-md:pr-20 md:max-xl:px-8 md:max-xl:pr-24"
                 >
-                  <img
-                    src={saint.picture}
-                    alt=""
-                    className="h-7 w-[30px] shrink-0 object-cover object-top"
-                  />
-                  <span className="flex-1 truncate text-2xl leading-[1.2] max-md:text-lg md:max-xl:text-xl">
-                    Saint {saint.name}
-                  </span>
-                  {saint.isMartyr && (
-                    <span className="flex shrink-0 items-center gap-1 text-base text-[#4f4f4f] max-md:text-sm">
-                      <img src="/assets/martyr.svg" alt="" className="size-[18px]" />
-                      <span className="max-md:hidden">Martyr</span>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+                  {sections.map(([letter, group], i) => (
+                    <section
+                      key={letter}
+                      ref={(el) => {
+                        if (f === 1) blocks.current[i] = el;
+                      }}
+                      className="pt-16 first:pt-0"
+                    >
+                      <h2 className="font-serif text-[46px] leading-none max-md:text-4xl">{letter}</h2>
+                      <ul className="mt-6 columns-2 gap-10 max-md:columns-1">
+                        {group.map((saint) => (
+                          <li
+                            key={saint.id}
+                            className="flex h-[60px] break-inside-avoid items-center gap-4 border-b border-[#1d1d1d] max-md:h-[52px] max-md:gap-3"
+                          >
+                            <img src={saint.picture} alt="" className="h-7 w-[30px] shrink-0 object-cover object-top" />
+                            <span className="flex-1 truncate text-2xl leading-[1.2] max-md:text-lg md:max-xl:text-xl">
+                              Saint {saint.name}
+                            </span>
+                            {saint.isMartyr && (
+                              <span className="flex shrink-0 items-center gap-1 text-base text-[#4f4f4f] max-md:text-sm">
+                                <img src="/assets/martyr.svg" alt="" className="size-[18px]" />
+                                <span className="max-md:hidden">Martyr</span>
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="fixed top-1/2 right-10 h-[296px] w-10 -translate-y-1/2 rounded-full bg-[#1d1d1d] shadow-[inset_0_1px_2px_rgba(255,255,255,0.2),inset_0_-1px_2px_rgba(0,0,0,0.3)] max-md:right-6 md:max-xl:right-8">
         <div className="absolute top-1/2 left-1/2 size-[26px] -translate-1/2 rounded-full bg-[#030303]" />
