@@ -10,7 +10,7 @@ import { CAMERA, DEFAULT_STYLES, DEFAULT_THRESHOLDS, screen, sunPosition } from 
 
 const GL = { toneMapping: AgXToneMapping };
 
-function Globe({ points = saints, connections = [], pointStyles, thresholds = DEFAULT_THRESHOLDS, onSelect }) {
+function Globe({ paused, points = saints, connections = [], pointStyles, thresholds = DEFAULT_THRESHOLDS, onSelect }) {
   const [selected, setSelected] = useState();
   const selectedRef = useRef();
 
@@ -28,7 +28,7 @@ function Globe({ points = saints, connections = [], pointStyles, thresholds = DE
 
   return (
     <div className="fixed inset-0">
-      <Canvas gl={GL} camera={CAMERA}>
+      <Canvas gl={GL} camera={CAMERA} frameloop={paused ? "never" : "always"}>
         <Camera point={pointsMap[selected]} />
         <ambientLight intensity={0.7} />
         <Stars selectedRef={selectedRef} onSelect={select}>

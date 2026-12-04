@@ -12,7 +12,7 @@ function App() {
   return (
     <main className="min-h-screen p-10 max-md:p-6 md:max-xl:p-8">
       <div className={view === 0 ? "" : "hidden"}>
-        <Globe />
+        <Globe paused={view !== 0} />
       </div>
       {view === 1 && (
         <>

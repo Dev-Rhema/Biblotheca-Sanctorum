@@ -8,15 +8,17 @@ function Spotlight() {
       light.current.style.setProperty("--x", `${e.clientX}px`);
       light.current.style.setProperty("--y", `${e.clientY}px`);
     };
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
   }, []);
 
   return (
-    <div
-      ref={light}
-      className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_var(--x,50%)_var(--y,50%),transparent_100px,rgb(0_0_0/0.85)_560px)] pointer-coarse:hidden"
-    />
+    <div className="pointer-events-none fixed inset-0 overflow-hidden pointer-coarse:hidden">
+      <div
+        ref={light}
+        className="absolute top-0 left-0 size-[200vmax] -translate-1/2 bg-[radial-gradient(circle,transparent_100px,rgb(0_0_0/0.85)_560px)] will-change-transform [transform:translate3d(var(--x,50vw),var(--y,50vh),0)]"
+      />
+    </div>
   );
 }
 
