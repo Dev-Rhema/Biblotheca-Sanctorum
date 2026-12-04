@@ -1,6 +1,6 @@
 import { Suspense, use, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { CanvasTexture, DoubleSide, MathUtils, PlaneGeometry, TextureLoader, Vector3 } from "three";
+import { CanvasTexture, DoubleSide, LinearFilter, MathUtils, PlaneGeometry, TextureLoader, Vector3 } from "three";
 import saints from "../data/saints";
 
 const CHUNK_SIZE = 110;
@@ -51,7 +51,7 @@ const hash = (text) => {
   return Math.abs(h);
 };
 
-const LABEL_WIDTH = 1024;
+const LABEL_WIDTH = 512;
 const LABEL_SIZE = 0.062;
 const LINE_HEIGHT = 1.2;
 const fontReady = document.fonts.load("600 16px 'Bodoni Moda'");
@@ -81,6 +81,8 @@ const getLabel = (text, aspect) => {
   lines.forEach((line, i) => ctx.fillText(line, 0, i * fontSize * LINE_HEIGHT));
 
   const texture = new CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = LinearFilter;
   labels.set(key, texture);
   return texture;
 };
@@ -281,7 +283,7 @@ function Gallery() {
     <div className="fixed inset-0 cursor-grab touch-none active:cursor-grabbing">
       <Canvas
         camera={{ position: [0, 0, INITIAL_CAMERA_Z], fov: 60, near: 1, far: 500 }}
-        dpr={Math.min(devicePixelRatio, IS_TOUCH ? 1.25 : 1.5)}
+        dpr={Math.min(devicePixelRatio, 2)}
         flat
         gl={{ antialias: false, powerPreference: "high-performance" }}
       >
