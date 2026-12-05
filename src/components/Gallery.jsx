@@ -1,6 +1,22 @@
-import { Suspense, memo, startTransition, use, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  memo,
+  startTransition,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { CanvasTexture, DoubleSide, LinearFilter, MathUtils, PlaneGeometry, TextureLoader, Vector3 } from "three";
+import {
+  CanvasTexture,
+  DoubleSide,
+  LinearFilter,
+  MathUtils,
+  PlaneGeometry,
+  TextureLoader,
+  Vector3,
+} from "three";
 import saints from "../data/saints";
 
 const CHUNK_SIZE = 110;
@@ -16,6 +32,17 @@ const VELOCITY_DECAY = 0.9;
 const INITIAL_CAMERA_Z = 50;
 
 const GEOMETRY = new PlaneGeometry(1, 1);
+const BENT_GEOMETRY = new PlaneGeometry(1, 1, 1, 32);
+const BEND = { value: 0 };
+const bend = (shader) => {
+  shader.uniforms.uBend = BEND;
+  shader.vertexShader = shader.vertexShader
+    .replace("void main() {", "uniform float uBend;\nvoid main() {")
+    .replace(
+      "#include <begin_vertex>",
+      "#include <begin_vertex>\ntransformed.x += sin((position.y + 0.5) * PI) * uBend;",
+    );
+};
 const IS_TOUCH = "ontouchstart" in window || navigator.maxTouchPoints > 0;
 const { clamp, lerp } = MathUtils;
 
@@ -68,7 +95,8 @@ const getLabel = (text, aspect) => {
   ctx.font = font;
   const lines = text.split(" ").reduce((rows, word) => {
     const line = rows.length ? `${rows.at(-1)} ${word}` : word;
-    if (rows.length && ctx.measureText(line).width <= LABEL_WIDTH) rows[rows.length - 1] = line;
+    if (rows.length && ctx.measureText(line).width <= LABEL_WIDTH)
+      rows[rows.length - 1] = line;
     else rows.push(word);
     return rows;
   }, []);
@@ -97,7 +125,11 @@ const createPlanes = (cx, cy, cz) => {
     const r = (n) => random(seed + i * 1000 + n);
     return {
       id: `${cx}-${cy}-${cz}-${i}`,
-      position: [(cx + r(0)) * CHUNK_SIZE, (cy + r(1)) * CHUNK_SIZE, (cz + r(2)) * CHUNK_SIZE],
+      position: [
+        (cx + r(0)) * CHUNK_SIZE,
+        (cy + r(1)) * CHUNK_SIZE,
+        (cz + r(2)) * CHUNK_SIZE,
+      ],
       size: 12 + r(4) * 8,
       saint: saints[Math.floor(r(5) * 1_000_000) % saints.length],
     };
@@ -116,14 +148,38 @@ function MediaPlane({ position, size, saint, register, index }) {
   const nameHeight = (width * name.image.height) / name.image.width;
 
   useEffect(
-    () => register(index, { group: group.current, material: material.current, label: label.current, z: position[2] }),
+    () =>
+      register(index, {
+        group: group.current,
+        material: material.current,
+        label: label.current,
+        z: position[2],
+      }),
     [register, index, position],
   );
 
   return (
-    <group ref={group} position={position} visible={false} matrixAutoUpdate={false} onUpdate={freeze}>
-      <mesh scale={[width, size, 1]} geometry={GEOMETRY} matrixAutoUpdate={false} onUpdate={freeze}>
-        <meshBasicMaterial ref={material} map={texture} transparent opacity={0} side={DoubleSide} />
+    <group
+      ref={group}
+      position={position}
+      visible={false}
+      matrixAutoUpdate={false}
+      onUpdate={freeze}
+    >
+      <mesh
+        scale={[width, size, 1]}
+        geometry={BENT_GEOMETRY}
+        matrixAutoUpdate={false}
+        onUpdate={freeze}
+      >
+        <meshBasicMaterial
+          ref={material}
+          map={texture}
+          transparent
+          opacity={0}
+          side={DoubleSide}
+          onBeforeCompile={bend}
+        />
       </mesh>
       <mesh
         position={[0, -size * 0.54 - nameHeight / 2, 0]}
@@ -132,7 +188,13 @@ function MediaPlane({ position, size, saint, register, index }) {
         matrixAutoUpdate={false}
         onUpdate={freeze}
       >
-        <meshBasicMaterial ref={label} map={name} transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial
+          ref={label}
+          map={name}
+          transparent
+          opacity={0}
+          depthWrite={false}
+        />
       </mesh>
     </group>
   );
@@ -150,24 +212,45 @@ const Chunk = memo(function Chunk({ cx, cy, cz, grid }) {
   };
 
   useEffect(() => {
-    const id = idle(() => startTransition(() => setPlanes(createPlanes(cx, cy, cz))), { timeout: 100 });
+    const id = idle(
+      () => startTransition(() => setPlanes(createPlanes(cx, cy, cz))),
+      { timeout: 100 },
+    );
     return () => cancelIdle(id);
   }, [cx, cy, cz]);
 
   useFrame(() => {
     const cam = grid.current;
-    const dist = Math.max(Math.abs(cx - cam.cx), Math.abs(cy - cam.cy), Math.abs(cz - cam.cz));
-    const gridFade = dist <= RENDER_DISTANCE ? 1 : Math.max(0, 1 - (dist - RENDER_DISTANCE) / CHUNK_FADE_MARGIN);
+    const dist = Math.max(
+      Math.abs(cx - cam.cx),
+      Math.abs(cy - cam.cy),
+      Math.abs(cz - cam.cz),
+    );
+    const gridFade =
+      dist <= RENDER_DISTANCE
+        ? 1
+        : Math.max(0, 1 - (dist - RENDER_DISTANCE) / CHUNK_FADE_MARGIN);
 
     for (const slot of slots.current) {
       if (!slot) continue;
       const depth = Math.abs(slot.z - cam.z);
-      const depthFade = depth <= DEPTH_FADE_START ? 1 : Math.max(0, 1 - (depth - DEPTH_FADE_START) / (DEPTH_FADE_END - DEPTH_FADE_START));
+      const depthFade =
+        depth <= DEPTH_FADE_START
+          ? 1
+          : Math.max(
+              0,
+              1 -
+                (depth - DEPTH_FADE_START) /
+                  (DEPTH_FADE_END - DEPTH_FADE_START),
+            );
       const target = Math.min(gridFade, depthFade * depthFade);
       const { group, material, label } = slot;
       if (target < INVIS_THRESHOLD && label.opacity === 0) continue;
 
-      const opacity = target < INVIS_THRESHOLD && label.opacity < INVIS_THRESHOLD ? 0 : lerp(label.opacity, target, 0.18);
+      const opacity =
+        target < INVIS_THRESHOLD && label.opacity < INVIS_THRESHOLD
+          ? 0
+          : lerp(label.opacity, target, 0.18);
       const solid = opacity > 0.99;
       material.opacity = solid ? 1 : opacity;
       material.depthWrite = solid;
@@ -207,7 +290,8 @@ function Controller() {
   useEffect(() => {
     const s = state.current;
     const canvas = gl.domElement;
-    const distance = ([a, b]) => (b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0);
+    const distance = ([a, b]) =>
+      b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0;
 
     const down = (e) => {
       s.last = { x: e.clientX, y: e.clientY };
@@ -220,7 +304,10 @@ function Controller() {
       s.last = null;
     };
     const move = (e) => {
-      s.mouse = { x: (e.clientX / innerWidth) * 2 - 1, y: -(e.clientY / innerHeight) * 2 + 1 };
+      s.mouse = {
+        x: (e.clientX / innerWidth) * 2 - 1,
+        y: -(e.clientY / innerHeight) * 2 + 1,
+      };
       if (!s.last) return;
       s.target.x -= (e.clientX - s.last.x) * 0.025;
       s.target.y += (e.clientY - s.last.y) * 0.025;
@@ -266,20 +353,35 @@ function Controller() {
       [window, "keydown", keyDown],
       [window, "keyup", keyUp],
     ];
-    listeners.forEach(([target, type, fn]) => target.addEventListener(type, fn, { passive: false }));
-    return () => listeners.forEach(([target, type, fn]) => target.removeEventListener(type, fn));
+    listeners.forEach(([target, type, fn]) =>
+      target.addEventListener(type, fn, { passive: false }),
+    );
+    return () =>
+      listeners.forEach(([target, type, fn]) =>
+        target.removeEventListener(type, fn),
+      );
   }, [gl]);
 
   useFrame(() => {
     const s = state.current;
-    s.keys.forEach((key) => KEYS[key] && s.target.addScaledVector(KEYS[key], KEYBOARD_SPEED));
+    s.keys.forEach(
+      (key) => KEYS[key] && s.target.addScaledVector(KEYS[key], KEYBOARD_SPEED),
+    );
 
     const zooming = Math.abs(s.velocity.z) > 0.05;
     const driftAmount = 8 * clamp(s.base.z / 50, 0.3, 2);
     const driftLerp = zooming ? 0.2 : 0.12;
     if (!s.last) {
-      s.drift.x = lerp(s.drift.x, IS_TOUCH ? 0 : s.mouse.x * driftAmount, driftLerp);
-      s.drift.y = lerp(s.drift.y, IS_TOUCH ? 0 : s.mouse.y * driftAmount, driftLerp);
+      s.drift.x = lerp(
+        s.drift.x,
+        IS_TOUCH ? 0 : s.mouse.x * driftAmount,
+        driftLerp,
+      );
+      s.drift.y = lerp(
+        s.drift.y,
+        IS_TOUCH ? 0 : s.mouse.y * driftAmount,
+        driftLerp,
+      );
     }
 
     s.target.z += s.scroll;
@@ -289,6 +391,7 @@ function Controller() {
     s.base.add(s.velocity);
     camera.position.set(s.base.x + s.drift.x, s.base.y + s.drift.y, s.base.z);
     s.target.multiplyScalar(VELOCITY_DECAY);
+    BEND.value = lerp(BEND.value, clamp(-s.velocity.x * 0.07, -0.22, 0.22), 0.15);
 
     const cx = Math.floor(s.base.x / CHUNK_SIZE);
     const cy = Math.floor(s.base.y / CHUNK_SIZE);
@@ -307,7 +410,9 @@ function Controller() {
 
   return OFFSETS.map(([dx, dy, dz]) => {
     const [cx, cy, cz] = [center[0] + dx, center[1] + dy, center[2] + dz];
-    return <Chunk key={`${cx},${cy},${cz}`} cx={cx} cy={cy} cz={cz} grid={grid} />;
+    return (
+      <Chunk key={`${cx},${cy},${cz}`} cx={cx} cy={cy} cz={cz} grid={grid} />
+    );
   });
 }
 
@@ -315,7 +420,12 @@ function Gallery() {
   return (
     <div className="fixed inset-0 cursor-grab touch-none active:cursor-grabbing">
       <Canvas
-        camera={{ position: [0, 0, INITIAL_CAMERA_Z], fov: 60, near: 1, far: 500 }}
+        camera={{
+          position: [0, 0, INITIAL_CAMERA_Z],
+          fov: 60,
+          near: 1,
+          far: 500,
+        }}
         scene={{ matrixAutoUpdate: false }}
         dpr={Math.min(devicePixelRatio, 2)}
         flat
