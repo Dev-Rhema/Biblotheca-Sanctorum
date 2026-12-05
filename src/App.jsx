@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import gsap from "gsap";
+import { CustomEase } from "gsap/CustomEase";
 import Header from "./components/Header";
 import Menu from "./components/Menu";
 import List from "./components/List";
@@ -6,8 +8,29 @@ import Spotlight from "./components/Spotlight";
 import Gallery from "./components/Gallery";
 import Globe from "./components/Globe/Globe";
 
+gsap.registerPlugin(CustomEase);
+
+const BARS = 8;
+const WIPE = { duration: 0.7, ease: CustomEase.create("wipe", "0.85,0,0.15,1"), stagger: 0.06 };
+
 function App() {
   const [view, setView] = useState(0);
+  const [tab, setTab] = useState(0);
+  const bars = useRef([]);
+  const wipe = useRef();
+
+  const go = (next) => {
+    if (next === tab || wipe.current?.isActive()) return;
+    const [from, to] = next > tab ? ["left", "right"] : ["right", "left"];
+    setTab(next);
+    wipe.current = gsap
+      .timeline()
+      .set(bars.current, { transformOrigin: from, scaleX: 0 })
+      .to(bars.current, { scaleX: 1, ...WIPE })
+      .call(() => setView(next))
+      .set(bars.current, { transformOrigin: to }, "+=0.15")
+      .to(bars.current, { scaleX: 0, ...WIPE });
+  };
 
   return (
     <main className="min-h-screen p-10 max-md:p-6 md:max-xl:p-8">
@@ -22,7 +45,18 @@ function App() {
       )}
       {view === 2 && <List />}
       <Header />
-      <Menu active={view} onChange={setView} />
+      <Menu active={tab} onChange={go} />
+      <div className="pointer-events-none fixed inset-0 z-50 flex flex-col">
+        {Array.from({ length: BARS }, (_, i) => (
+          <div
+            key={i}
+            ref={(el) => {
+              bars.current[i] = el;
+            }}
+            className="-my-px flex-1 bg-[#1a1a1a] [transform:scaleX(0)]"
+          />
+        ))}
+      </div>
     </main>
   );
 }
