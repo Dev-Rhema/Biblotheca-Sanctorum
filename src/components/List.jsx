@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 import saints from "../data/saints";
+import flag from "./ListFlag.svg";
 
 gsap.registerPlugin(useGSAP, ScrollToPlugin);
 
@@ -12,6 +13,30 @@ const wrap = gsap.utils.wrap(-13, 13);
 const clamp = gsap.utils.clamp(-1, 1);
 const FOLDS = ["absolute inset-0 origin-bottom -translate-y-full -rotate-x-120", "", "absolute inset-0 origin-top translate-y-full rotate-x-120"];
 const SHIFTS = ["translate-y-full", "", "-translate-y-full"];
+const STRIPS = 10;
+const STRIP = 74 / STRIPS;
+const wave = (i) => ((i % STRIPS) + 1) * 0.3;
+
+function Flag({ letter }) {
+  return (
+    <h2 aria-label={letter} className="relative h-[88px] w-[78px]">
+      <img src={flag} alt="" className="absolute inset-0 [clip-path:inset(0_74px_0_0)]" />
+      {Array.from({ length: STRIPS }, (_, i) => (
+        <span key={i} className="strip absolute top-0 h-full overflow-hidden will-change-transform" style={{ left: 4 + i * STRIP, width: STRIP + 0.5 }}>
+          <span className="absolute top-0 h-full w-[78px]" style={{ left: -4 - i * STRIP }}>
+            <img src={flag} alt="" className="absolute inset-0" />
+            <span
+              aria-hidden
+              className="absolute top-3 left-px flex h-[33px] items-center pl-[11px] font-serif text-[33px] leading-none text-black"
+            >
+              {letter}
+            </span>
+          </span>
+        </span>
+      ))}
+    </h2>
+  );
+}
 
 const sections = Object.entries(
   Object.groupBy(
@@ -43,7 +68,20 @@ function List() {
     return () => observer.disconnect();
   }, []);
 
+  const folds = useRef();
+
   useGSAP(() => {
+    const strips = gsap.utils.toArray(".strip", folds.current);
+    gsap.fromTo(
+      strips,
+      { y: (i) => -wave(i) },
+      {
+        y: wave,
+        duration: 0.9,
+        ease: "sine.inOut",
+        stagger: { each: 0.12, grid: [strips.length / STRIPS, STRIPS], axis: "x", repeat: -1, yoyo: true },
+      },
+    );
     follow.current = gsap.quickTo(contents.current, "y", { duration: 0.8, ease: "power3" });
   }, []);
 
@@ -92,7 +130,7 @@ function List() {
       <div ref={scroller} onScroll={update} className="fixed inset-0 overflow-y-auto [scrollbar-width:none]">
         <div ref={spacer} />
       </div>
-      <div className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
+      <div ref={folds} className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
         <div className="relative perspective-[400px] transform-3d">
           {FOLDS.map((fold, f) => (
             <div
@@ -116,7 +154,7 @@ function List() {
                       }}
                       className="pt-16 first:pt-0"
                     >
-                      <h2 className="font-serif text-[46px] leading-none max-md:text-4xl">{letter}</h2>
+                      <Flag letter={letter} />
                       <ul className="mt-6 columns-2 gap-10 max-md:columns-1">
                         {group.map((saint) => (
                           <li
