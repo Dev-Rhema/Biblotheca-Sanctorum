@@ -13,27 +13,26 @@ const wrap = gsap.utils.wrap(-13, 13);
 const clamp = gsap.utils.clamp(-1, 1);
 const FOLDS = ["absolute inset-0 origin-bottom -translate-y-full -rotate-x-120", "", "absolute inset-0 origin-top translate-y-full rotate-x-120"];
 const SHIFTS = ["translate-y-full", "", "-translate-y-full"];
-const STRIPS = 10;
-const STRIP = 74 / STRIPS;
-const wave = (i) => ((i % STRIPS) + 1) * 0.3;
+const POINTS = Array.from({ length: 39 }, (_, i) => 1 + i * 2);
+const lift = (x, t) => ((x - 1) / 76.5) * 3 * Math.sin(x * 0.09 - t * 4);
+const pennant = (t) => {
+  const edge = (y) => (x) => `${x},${y + lift(x, t)}`;
+  return `M${POINTS.map(edge(12)).join("L")}L${edge(12)(77.5)}L${edge(29.5)(65.5)}L${edge(45)(77.5)}L${POINTS.toReversed().map(edge(45)).join("L")}Z`;
+};
 
 function Flag({ letter }) {
   return (
     <h2 aria-label={letter} className="relative h-[88px] w-[78px]">
       <img src={flag} alt="" className="absolute inset-0 [clip-path:inset(0_74px_0_0)]" />
-      {Array.from({ length: STRIPS }, (_, i) => (
-        <span key={i} className="strip absolute top-0 h-full overflow-hidden will-change-transform" style={{ left: 4 + i * STRIP, width: STRIP + 0.5 }}>
-          <span className="absolute top-0 h-full w-[78px]" style={{ left: -4 - i * STRIP }}>
-            <img src={flag} alt="" className="absolute inset-0" />
-            <span
-              aria-hidden
-              className="absolute top-3 left-px flex h-[33px] items-center pl-[11px] font-serif text-[33px] leading-none text-black"
-            >
-              {letter}
-            </span>
-          </span>
-        </span>
-      ))}
+      <svg viewBox="0 0 78 88" className="absolute inset-0 size-full">
+        <path className="pennant" d={pennant(0)} fill="white" />
+      </svg>
+      <span
+        aria-hidden
+        className="letter absolute top-3 left-px flex h-[33px] items-center pl-[11px] font-serif text-[22px] leading-none text-black"
+      >
+        {letter}
+      </span>
     </h2>
   );
 }
@@ -68,21 +67,17 @@ function List() {
     return () => observer.disconnect();
   }, []);
 
-  const folds = useRef();
-
   useGSAP(() => {
-    const strips = gsap.utils.toArray(".strip", folds.current);
-    gsap.fromTo(
-      strips,
-      { y: (i) => -wave(i) },
-      {
-        y: wave,
-        duration: 0.9,
-        ease: "sine.inOut",
-        stagger: { each: 0.12, grid: [strips.length / STRIPS, STRIPS], axis: "x", repeat: -1, yoyo: true },
-      },
-    );
+    const pennants = gsap.utils.toArray(".pennant", panel.current);
+    const letters = gsap.utils.toArray(".letter", panel.current);
+    const tick = (time) => {
+      const d = pennant(time);
+      pennants.forEach((path) => path.setAttribute("d", d));
+      gsap.set(letters, { y: lift(20, time) });
+    };
+    gsap.ticker.add(tick);
     follow.current = gsap.quickTo(contents.current, "y", { duration: 0.8, ease: "power3" });
+    return () => gsap.ticker.remove(tick);
   }, []);
 
   const top = (i) => blocks.current[i].offsetTop - blocks.current[0].offsetTop;
@@ -130,7 +125,7 @@ function List() {
       <div ref={scroller} onScroll={update} className="fixed inset-0 overflow-y-auto [scrollbar-width:none]">
         <div ref={spacer} />
       </div>
-      <div ref={folds} className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
+      <div className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
         <div className="relative perspective-[400px] transform-3d">
           {FOLDS.map((fold, f) => (
             <div
