@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CustomEase } from "gsap/CustomEase";
-import { AlignJustify, Earth, Funnel, Image, Search } from "lucide-react";
+import { AlignJustify, Earth, Funnel, Image, Search, X } from "lucide-react";
+import Filter from "./Filter";
 
 gsap.registerPlugin(useGSAP, CustomEase);
 
@@ -19,6 +20,7 @@ const formatTime = () =>
 
 function Menu({ active, onChange }) {
   const [time, setTime] = useState(formatTime);
+  const [filtering, setFiltering] = useState(false);
   const pill = useRef();
   const buttons = useRef([]);
 
@@ -63,15 +65,22 @@ function Menu({ active, onChange }) {
           <button className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:max-xl:size-8">
             <Search size={18} className="max-md:size-4" />
           </button>
-          <button className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:hidden">
-            <Funnel size={18} className="size-4" />
+          <button
+            onClick={() => setFiltering(!filtering)}
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:hidden"
+          >
+            {filtering ? <X size={18} className="size-4" /> : <Funnel size={18} className="size-4" />}
           </button>
         </div>
       </nav>
-      <button className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.02em] max-md:hidden md:max-xl:h-8 md:max-xl:px-2.5 2xl:text-base">
-        <Funnel size={16} />
-        Filter
+      <button
+        onClick={() => setFiltering(!filtering)}
+        className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.02em] max-md:hidden md:max-xl:h-8 md:max-xl:px-2.5 2xl:text-base"
+      >
+        {filtering ? <X size={16} /> : <Funnel size={16} />}
+        {filtering ? "Close" : "Filter"}
       </button>
+      {filtering && <Filter onClose={() => setFiltering(false)} />}
     </footer>
   );
 }

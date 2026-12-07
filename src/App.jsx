@@ -11,7 +11,7 @@ import Globe from "./components/Globe/Globe";
 gsap.registerPlugin(CustomEase);
 
 const BARS = 8;
-const WIPE = { duration: 0.7, ease: CustomEase.create("wipe", "0.85,0,0.15,1"), stagger: 0.06 };
+const WIPE = { duration: 0.55, ease: CustomEase.create("wipe", "0.85,0,0.15,1"), stagger: 0.04 };
 
 function App() {
   const [view, setView] = useState(0);
@@ -28,7 +28,7 @@ function App() {
       .set(bars.current, { transformOrigin: from, scaleX: 0 })
       .to(bars.current, { scaleX: 1, ...WIPE })
       .call(() => setView(next))
-      .set(bars.current, { transformOrigin: to }, "+=0.15")
+      .set(bars.current, { transformOrigin: to })
       .to(bars.current, { scaleX: 0, ...WIPE });
   };
 
