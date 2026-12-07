@@ -66,6 +66,7 @@ function Menu({ active, onChange }) {
             <Search size={18} className="max-md:size-4" />
           </button>
           <button
+            data-filter
             onClick={() => setFiltering(!filtering)}
             className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:hidden"
           >
@@ -74,6 +75,7 @@ function Menu({ active, onChange }) {
         </div>
       </nav>
       <button
+        data-filter
         onClick={() => setFiltering(!filtering)}
         className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.02em] max-md:hidden md:max-xl:h-8 md:max-xl:px-2.5 2xl:text-base"
       >

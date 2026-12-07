@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 const CONTINENTS = [
@@ -12,6 +12,15 @@ const CONTINENTS = [
 
 function Filter({ onClose }) {
   const [selected, setSelected] = useState([]);
+  const panel = useRef();
+
+  useEffect(() => {
+    const close = (e) => {
+      if (!panel.current.contains(e.target) && !e.target.closest("[data-filter]")) onClose();
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [onClose]);
 
   const toggle = (name) =>
     setSelected((list) =>
@@ -21,7 +30,7 @@ function Filter({ onClose }) {
     );
 
   return (
-    <div className="fixed right-10 bottom-[95px] w-[290px] overflow-hidden rounded-[20px] border border-[#4f4f4f] bg-[#0a0a0a] leading-none text-white max-md:inset-x-6 max-md:w-auto md:max-xl:right-8">
+    <div ref={panel} className="fixed right-10 bottom-[95px] w-[290px] overflow-hidden rounded-[20px] border border-[#4f4f4f] bg-[#0a0a0a] leading-none text-white max-md:inset-x-6 max-md:w-auto md:max-xl:right-8">
       <div className="flex h-[47px] items-center justify-between border-b-2 border-[#3a3a3a] bg-[#030303] px-[15px]">
         <h2 className="text-lg">Filter</h2>
         <button
