@@ -45,8 +45,7 @@ function App() {
       )}
       {view === 2 && <List />}
       <Header />
-      <Menu active={tab} onChange={go} />
-      <div className="pointer-events-none fixed inset-0 z-50 flex flex-col">
+      <div className="pointer-events-none fixed inset-0 flex flex-col">
         {Array.from({ length: BARS }, (_, i) => (
           <div
             key={i}
@@ -57,6 +56,7 @@ function App() {
           />
         ))}
       </div>
+      <Menu active={tab} onChange={go} />
     </main>
   );
 }
