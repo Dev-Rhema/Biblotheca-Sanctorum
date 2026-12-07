@@ -3,7 +3,6 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CustomEase } from "gsap/CustomEase";
 import { Search, X } from "lucide-react";
-import saints from "../data/saints";
 
 const ease = CustomEase.create("grow", "0.85,0,0.15,1");
 
@@ -11,9 +10,6 @@ function SearchBar({ origin, onClose }) {
   const [query, setQuery] = useState("");
   const bar = useRef();
   const grow = useRef();
-  const count = saints.filter(({ name }) =>
-    name.toLowerCase().includes(query.toLowerCase()),
-  ).length;
 
   useGSAP(() => {
     grow.current = gsap.from(bar.current, {
@@ -42,7 +38,7 @@ function SearchBar({ origin, onClose }) {
       {query && (
         <>
           <span className="flex h-[18px] shrink-0 items-center rounded-full bg-[#2a2a2a] px-[7px] text-[10px] text-[#a3a3a3]">
-            {count} {count === 1 ? "result" : "results"}
+            0 results
           </span>
           <span className="h-[14px] w-px bg-[#2a2a2a]" />
         </>
