@@ -4,6 +4,7 @@ import { useGSAP } from "@gsap/react";
 import { CustomEase } from "gsap/CustomEase";
 import { AlignJustify, Earth, Funnel, Image, Search, X } from "lucide-react";
 import Filter from "./Filter";
+import SearchBar from "./SearchBar";
 
 gsap.registerPlugin(useGSAP, CustomEase);
 
@@ -16,13 +17,18 @@ const tabs = [
 ];
 
 const formatTime = () =>
-  new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  new Date().toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 function Menu({ active, onChange }) {
   const [time, setTime] = useState(formatTime);
   const [filtering, setFiltering] = useState(false);
+  const [searching, setSearching] = useState(false);
   const pill = useRef();
   const buttons = useRef([]);
+  const searchButton = useRef();
 
   useEffect(() => {
     const id = setInterval(() => setTime(formatTime()), 1000);
@@ -41,7 +47,9 @@ function Menu({ active, onChange }) {
 
   return (
     <footer className="fixed inset-x-0 bottom-0 grid grid-cols-[1fr_auto_1fr] items-center px-10 pb-6 leading-[1.2] text-white max-md:flex max-md:px-[25px] max-xs:px-4 md:max-xl:px-8 md:max-xl:pb-4">
-      <span className="font-mono text-sm text-white/80 max-md:hidden md:max-xl:text-xs 2xl:text-base">{time}</span>
+      <span className="font-mono text-sm text-white/80 max-md:hidden md:max-xl:text-xs 2xl:text-base">
+        {time}
+      </span>
       <nav className="rounded-full border border-[#5b5b5b] bg-linear-to-b from-[#1c1c1c] to-[#292929] p-[5px] max-md:flex-1 max-xl:p-1">
         <div className="relative flex items-center gap-4 rounded-full border border-[#1d1d1d] bg-[#0a0a0a] p-2 max-xl:gap-2 max-xs:gap-1 max-md:p-[7px] md:max-xl:px-[7px] md:max-xl:py-[3px]">
           <div
@@ -62,7 +70,11 @@ function Menu({ active, onChange }) {
             </button>
           ))}
           <div className="h-[26px] w-1 rounded-full bg-[#1d1d1d] shadow-[inset_0_1px_2px_rgba(255,255,255,0.2),inset_0_-1px_2px_rgba(0,0,0,0.3)] md:max-xl:h-5" />
-          <button className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:max-xl:size-8">
+          <button
+            ref={searchButton}
+            onClick={() => setSearching(true)}
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:max-xl:size-8"
+          >
             <Search size={18} className="max-md:size-4" />
           </button>
           <button
@@ -70,8 +82,18 @@ function Menu({ active, onChange }) {
             onClick={() => setFiltering(!filtering)}
             className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-[#1d1d1d] md:hidden"
           >
-            {filtering ? <X size={18} className="size-4" /> : <Funnel size={18} className="size-4" />}
+            {filtering ? (
+              <X size={18} className="size-4" />
+            ) : (
+              <Funnel size={18} className="size-4" />
+            )}
           </button>
+          {searching && (
+            <SearchBar
+              origin={searchButton}
+              onClose={() => setSearching(false)}
+            />
+          )}
         </div>
       </nav>
       <button
