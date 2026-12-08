@@ -99,7 +99,7 @@ function Menu({ active, onChange }) {
       <button
         data-filter
         onClick={() => setFiltering(!filtering)}
-        className="flex h-10 cursor-pointer items-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] px-3 text-sm tracking-[-0.02em] max-md:hidden md:max-xl:h-8 md:max-xl:px-2.5 2xl:text-base"
+        className="flex h-10 w-[81px] cursor-pointer items-center justify-center gap-1.5 justify-self-end rounded-full bg-[#1d1d1d] text-sm tracking-[-0.02em] max-md:hidden md:max-xl:h-8 md:max-xl:w-[77px] 2xl:w-[86px] 2xl:text-base"
       >
         {filtering ? <X size={16} /> : <Funnel size={16} />}
         {filtering ? "Close" : "Filter"}
