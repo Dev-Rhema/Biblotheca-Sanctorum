@@ -39,7 +39,7 @@ function Visualizer() {
       </svg>
       <audio
         ref={audio}
-        src="/Agnus Dei (CHANT The Best Of Gregorian Chant Version) - WordHarmonic.mp3"
+        src="/Agnus Dei (CHANT The Best Of Gregorian Chant Version) - WordHarmonic.mp3#t=2"
         loop
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
