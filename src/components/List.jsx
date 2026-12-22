@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import saints from "../data/saints";
+import { useSaints } from "../api";
 import flag from "./ListFlag.svg";
 
 gsap.registerPlugin(useGSAP, ScrollToPlugin);
@@ -11,7 +11,11 @@ const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const TRAVEL = 321;
 const wrap = gsap.utils.wrap(-13, 13);
 const clamp = gsap.utils.clamp(-1, 1);
-const FOLDS = ["absolute inset-0 origin-bottom -translate-y-full -rotate-x-120", "", "absolute inset-0 origin-top translate-y-full rotate-x-120"];
+const FOLDS = [
+  "absolute inset-0 origin-bottom -translate-y-full -rotate-x-120",
+  "",
+  "absolute inset-0 origin-top translate-y-full rotate-x-120",
+];
 const SHIFTS = ["translate-y-full", "", "-translate-y-full"];
 const POINTS = Array.from({ length: 39 }, (_, i) => 1 + i * 2);
 const lift = (x, t) => ((x - 1) / 76.5) * 3 * Math.sin(x * 0.09 - t * 4);
@@ -23,7 +27,11 @@ const pennant = (t) => {
 function Flag({ letter }) {
   return (
     <h2 aria-label={letter} className="relative h-[88px] w-[78px]">
-      <img src={flag} alt="" className="absolute inset-0 [clip-path:inset(0_74px_0_0)]" />
+      <img
+        src={flag}
+        alt=""
+        className="absolute inset-0 [clip-path:inset(0_74px_0_0)]"
+      />
       <svg viewBox="0 0 78 88" className="absolute inset-0 size-full">
         <path className="pennant" d={pennant(0)} fill="white" />
       </svg>
@@ -37,14 +45,27 @@ function Flag({ letter }) {
   );
 }
 
-const sections = Object.entries(
-  Object.groupBy(
-    saints.toSorted((a, b) => a.name.localeCompare(b.name)),
-    (saint) => saint.name.normalize("NFD")[0],
-  ),
-);
+const byLetter = (saints) =>
+  Object.entries(
+    Object.groupBy(
+      saints.toSorted((a, b) => a.name.localeCompare(b.name)),
+      (saint) => saint.name.normalize("NFD")[0].replace("Æ", "A"),
+    ),
+  );
 
 function List() {
+  const saints = useSaints();
+  if (!saints.length)
+    return (
+      <p className="fixed inset-0 flex items-center justify-center font-mono text-sm text-white/50">
+        Loading saints…
+      </p>
+    );
+  return <Sections saints={saints} />;
+}
+
+function Sections({ saints }) {
+  const sections = useMemo(() => byLetter(saints), [saints]);
   const [active, setActive] = useState(sections[0][0]);
   const scroller = useRef();
   const thumb = useRef();
@@ -56,10 +77,13 @@ function List() {
   const contents = useRef([]);
   const follow = useRef();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const size = () =>
       gsap.set(spacer.current, {
-        height: contents.current[1].offsetHeight - panel.current.offsetHeight + scroller.current.clientHeight,
+        height:
+          contents.current[1].offsetHeight -
+          panel.current.offsetHeight +
+          scroller.current.clientHeight,
       });
     const observer = new ResizeObserver(size);
     observer.observe(contents.current[1]);
@@ -76,7 +100,10 @@ function List() {
       gsap.set(letters, { y: lift(20, time) });
     };
     gsap.ticker.add(tick);
-    follow.current = gsap.quickTo(contents.current, "y", { duration: 0.8, ease: "power3" });
+    follow.current = gsap.quickTo(contents.current, "y", {
+      duration: 0.8,
+      ease: "power3",
+    });
     return () => gsap.ticker.remove(tick);
   }, []);
 
@@ -85,7 +112,9 @@ function List() {
   const update = () => {
     const { scrollTop, scrollHeight, clientHeight } = scroller.current;
     follow.current(-scrollTop);
-    gsap.set(thumb.current, { y: (scrollTop / (scrollHeight - clientHeight)) * TRAVEL });
+    gsap.set(thumb.current, {
+      y: (scrollTop / (scrollHeight - clientHeight)) * TRAVEL,
+    });
     setActive(sections.findLast((_, i) => top(i) <= scrollTop + 40)[0]);
   };
 
@@ -122,7 +151,11 @@ function List() {
 
   return (
     <>
-      <div ref={scroller} onScroll={update} className="fixed inset-0 overflow-y-auto [scrollbar-width:none]">
+      <div
+        ref={scroller}
+        onScroll={update}
+        className="fixed inset-0 overflow-y-auto [scrollbar-width:none]"
+      >
         <div ref={spacer} />
       </div>
       <div className="pointer-events-none fixed inset-0 flex items-center justify-center text-white">
@@ -156,13 +189,22 @@ function List() {
                             key={saint.id}
                             className="flex h-[60px] break-inside-avoid items-center gap-4 border-b border-[#1d1d1d] max-md:h-[52px] max-md:gap-3"
                           >
-                            <img src={saint.picture} alt="" className="h-7 w-[30px] shrink-0 object-cover object-top" />
+                            <img
+                              src={saint.picture}
+                              alt=""
+                              loading="lazy"
+                              className="h-7 w-[30px] shrink-0 object-cover object-top"
+                            />
                             <span className="flex-1 truncate text-2xl leading-[1.2] max-md:text-lg md:max-xl:text-xl">
                               Saint {saint.name}
                             </span>
-                            {saint.isMartyr && (
+                            {saint.martyred && (
                               <span className="flex shrink-0 items-center gap-1 text-base text-[#4f4f4f] max-md:text-sm">
-                                <img src="/assets/martyr.svg" alt="" className="size-[18px]" />
+                                <img
+                                  src="/assets/martyr.svg"
+                                  alt=""
+                                  className="size-[18px]"
+                                />
                                 <span className="max-md:hidden">Martyr</span>
                               </span>
                             )}
@@ -195,7 +237,10 @@ function List() {
         </div>
       </div>
       <div className="fixed top-1/2 right-4 h-[524px] w-[3px] -translate-y-1/2 max-md:hidden">
-        <div ref={thumb} className="h-[203px] w-full rounded-full bg-[#1f1f1f]" />
+        <div
+          ref={thumb}
+          className="h-[203px] w-full rounded-full bg-[#1f1f1f]"
+        />
       </div>
     </>
   );

@@ -17,7 +17,7 @@ import {
   TextureLoader,
   Vector3,
 } from "three";
-import saints from "../data/saints";
+import { firstSaints } from "../api";
 
 const CHUNK_SIZE = 110;
 const RENDER_DISTANCE = 2;
@@ -131,16 +131,18 @@ const createPlanes = (cx, cy, cz) => {
         (cz + r(2)) * CHUNK_SIZE,
       ],
       size: 12 + r(4) * 8,
-      saint: saints[Math.floor(r(5) * 1_000_000) % saints.length],
+      pick: Math.floor(r(5) * 1_000_000),
     };
   });
 };
 
-function MediaPlane({ position, size, saint, register, index }) {
+function MediaPlane({ position, size, pick, register, index }) {
   const group = useRef();
   const material = useRef();
   const label = useRef();
   use(fontReady);
+  const saints = use(firstSaints);
+  const saint = saints[pick % saints.length];
   const texture = useLoader(TextureLoader, saint.picture);
   const aspect = texture.image.width / texture.image.height;
   const width = size * aspect;
@@ -391,7 +393,11 @@ function Controller() {
     s.base.add(s.velocity);
     camera.position.set(s.base.x + s.drift.x, s.base.y + s.drift.y, s.base.z);
     s.target.multiplyScalar(VELOCITY_DECAY);
-    BEND.value = lerp(BEND.value, clamp(-s.velocity.x * 0.07, -0.22, 0.22), 0.15);
+    BEND.value = lerp(
+      BEND.value,
+      clamp(-s.velocity.x * 0.07, -0.22, 0.22),
+      0.15,
+    );
 
     const cx = Math.floor(s.base.x / CHUNK_SIZE);
     const cy = Math.floor(s.base.y / CHUNK_SIZE);
