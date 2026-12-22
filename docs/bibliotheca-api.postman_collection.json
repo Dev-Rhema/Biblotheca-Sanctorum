@@ -1,0 +1,904 @@
+{
+  "info": {
+    "name": "Bibliotheca Sanctorum API",
+    "description": "Read-only API for the saints in Bibliotheca Sanctorum. It returns JSON and needs no sign-in or API key.\n\n**Base URL:** `https://bibliotheca-api.onrender.com`, stored in the `baseUrl` collection variable. When running the backend locally with `make client`, set it to `http://127.0.0.1:8081`.\n\n## Quick start\n1. Run **Saints > List saints (first batch)**.\n2. Run **Saints > List saints (next batch)** to load more. The first request saved the cursor for you.\n3. Run **Saints > Get one saint** to see a saint's full details.\n\nEach request has saved example responses from the live API, and the **Errors** folder has an example of every error.\n\n## Endpoints\n| Method | Path | Returns |\n|---|---|---|\n| GET | `/api/v1/saints` | A batch of saints, with search and feast-day filters |\n| GET | `/api/v1/saints/{id}` | One saint, with full details |\n| GET | `/healthz` | `ok` when the server is running |\n\n## Endless scroll\nThe list uses a **cursor**, not page numbers, so saints aren't skipped or repeated if the data changes while someone scrolls.\n\n1. Request the first batch, without `cursor`. Use `total` for a count, such as \"1,809 saints\".\n2. When the user nears the bottom, request again with `cursor` set to the last response's `next_cursor`. Keep `q`, `feast` and `limit` the same.\n3. Stop when `next_cursor` is `null`.\n4. **When the search or filter changes**, clear the list and start again from step 1.\n\n```js\nconst BASE_URL = \"https://bibliotheca-api.onrender.com\";\n\n// Loads one batch. Pass the previous next_cursor to continue the list\nasync function loadSaints({ q = \"\", feast = \"\", cursor = null, signal } = {}) {\n  const params = new URLSearchParams({ limit: \"50\" });\n  if (q) params.set(\"q\", q);\n  if (feast) params.set(\"feast\", feast);\n  if (cursor) params.set(\"cursor\", cursor);\n\n  const response = await fetch(`${BASE_URL}/api/v1/saints?${params}`, { signal });\n  const data = await response.json();\n  if (!response.ok) throw new Error(data.error);\n  return data; // { saints, next_cursor, total? }\n}\n```\n\nGood practice:\n- Only request one batch at a time, and stop when `next_cursor` is `null`.\n- Use the saint `id` as the list key, and ignore any saint that's already in the list.\n- Use an `AbortController` to cancel the previous request when the search changes, so an old response can't overwrite a new one.\n- Treat the cursor as an opaque string: don't decode, change or store it long-term.\n\n## Dates\nDates are `YYYY-MM-DD` strings, and **early dates have leading zeros**: `0339-12-12` is 12 December 339. Some JavaScript date parsers treat years below 100 specially, so format them yourself, for example by splitting on `-`.\n\nMany dates are `null`. In the source data, most saints only have an approximate date, such as `c. 756`, `300s` or `1869`. Those can't be stored as a full date yet, so they're `null` for now, even though something is known. Right now 1,378 of 1,809 saints have no `birth_date`, and 872 have no `death_date`. Show \"Unknown\" or hide the field. Ask the backend team before building features that depend on dates.\n\n## Errors\nErrors are JSON with one `error` field, which is safe to show to users:\n\n```json\n{ \"error\": \"limit must be a number from 1 to 100\" }\n```\n\n| Status | Meaning |\n|---|---|\n| `400` | A parameter is invalid. The message says which one. |\n| `404` | The saint or path doesn't exist. |\n| `500` | Something failed on the server. Show a retry option. |\n\n## Slow first request\nThe API runs on Render's free plan, so **it sleeps after 15 minutes without requests**. The next request then takes **up to about a minute**, while it starts. After that, requests take well under a second.\n\n- Show a loading state, and don't time out requests before about 90 seconds.\n- Optionally call `GET /healthz` when the app opens, so the API is awake before the user needs it.\n\n## Browser requests (CORS)\nAny website can call the API, including `localhost`. Only use plain `GET` requests **without custom headers**: the API doesn't answer the browser's preflight (`OPTIONS`) checks yet, so adding a header such as `Authorization` or `X-Requested-With` makes browser requests fail. Ask the backend team if you need one.\n\n## Good to know\n- **Sorting:** always alphabetical by name. There's no other order yet.\n- **`reviewed`:** none of the saints have been checked by a person yet, so the data may contain mistakes from the import. You could show a small \"unverified\" note when `reviewed` is `false`.\n- **Shared Wikipedia pages:** some saints share a page, such as a group of martyrs, so they have the same `url` and similar `notes`.\n- **Caching:** responses aren't cached by the browser. Keep loaded saints in memory to avoid fetching the same one twice.\n- **New fields:** fields may be added to responses over time, so ignore any you don't know.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Saints",
+      "description": "Endpoints for listing, searching and showing saints.",
+      "item": [
+        {
+          "name": "List saints (first batch)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "How many saints to return, from 1 to 100. Defaults to 50."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Part of the name to search for. Case-insensitive, but accents must match.",
+                  "disabled": true
+                },
+                {
+                  "key": "feast",
+                  "value": "",
+                  "description": "Only saints with this feast day, as month-day, such as `06-24`.",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "The `next_cursor` from the previous response. Leave it out for the first batch.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Returns the first batch of saints, sorted by name. Use it for the first screen of the endless scroll.\n\n### Query parameters\nAll are optional. `q`, `feast` and `cursor` are switched off in this request; tick them to try them.\n\n| Parameter | Format | Description |\n|---|---|---|\n| `limit` | 1 to 100 | How many saints to return. Defaults to 50. |\n| `q` | text | Finds saints whose name **contains** this text. Case-insensitive, but accents must match: `thérèse` finds Thérèse, `therese` doesn't. |\n| `feast` | `MM-DD` | Only saints with this feast day. `02-29` is allowed. |\n| `cursor` | text | The `next_cursor` of the previous response, to load the next batch. |\n\n### Response\n| Field | Type | Notes |\n|---|---|---|\n| `saints` | list | Saints in this batch. Empty when nothing matches. |\n| `next_cursor` | string or null | Send it as `cursor` to load more. **`null` means there are no more saints.** |\n| `total` | number | How many saints match the search. **Only sent on the first batch** (without `cursor`). |\n\nEach saint in `saints` has:\n\n| Field | Type | Notes |\n|---|---|---|\n| `id` | number | Stable ID. Use it for links, list keys and `GET /api/v1/saints/{id}`. |\n| `name` | string | Never empty. May contain accents, such as `Ælfheah of Canterbury`. |\n| `birth_date` | string or null | `YYYY-MM-DD`. Null when unknown **or only approximate** (see \"Dates\" in the collection overview). |\n| `death_date` | string or null | Same as `birth_date`. |\n| `martyred` | boolean | |\n| `feast_day` | string or null | Free text for display, such as `30 January`, `May 21`, or several calendars in one value. Don't parse it. |\n| `feast_month_day` | string or null | `MM-DD`, such as `06-24`. Use this one for logic, like \"today's saints\". |\n| `patronage` | string or null | Free text, such as `swimmers , boaters , drowning victims`. |\n| `url` | string | Wikipedia page of the saint. Several saints can share one page. |\n| `reviewed` | boolean | Whether a person checked this saint in the admin. `false` means the data came straight from the import. |\n\nThe list doesn't include `notes`, `beatified_date`, `canonization_date` or `age_at_death`. Get them from `GET /api/v1/saints/{id}`.\n\nThis request saves `next_cursor` and the first saint's ID in the collection variables, so you can run **Next batch** and **Get one saint** straight after it."
+          },
+          "response": [
+            {
+              "name": "First 2 saints",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?limit=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"saints\": [\n    {\n      \"id\": 5354,\n      \"name\": \"Aaron of Aleth\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": false,\n      \"feast_day\": \"22 June (Elsewhere); 21 June (Saint Malo)\",\n      \"feast_month_day\": \"06-22\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Aaron_of_Aleth\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 5357,\n      \"name\": \"Abachum\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": true,\n      \"feast_day\": \"19 January\",\n      \"feast_month_day\": \"01-19\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Marius,_Martha,_Audifax,_and_Abachum\",\n      \"reviewed\": false\n    }\n  ],\n  \"next_cursor\": \"eyJuIjoiQWJhY2h1bSIsImkiOjUzNTd9\",\n  \"total\": 1809\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Has a list of saints and a next_cursor\", function () {",
+                  "    if (!Array.isArray(data.saints)) throw new Error(\"saints is not a list\");",
+                  "    if (!(\"next_cursor\" in data)) throw new Error(\"next_cursor is missing\");",
+                  "});",
+                  "// Saved for the \"Next batch\" and \"Get one saint\" requests",
+                  "pm.collectionVariables.set(\"nextCursor\", data.next_cursor || \"\");",
+                  "if (data.saints.length > 0) pm.collectionVariables.set(\"saintId\", String(data.saints[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List saints (next batch)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?limit=50&cursor={{nextCursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "cursor",
+                  "value": "{{nextCursor}}",
+                  "description": "Saved by the first batch request."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Must be the same as in the first request.",
+                  "disabled": true
+                },
+                {
+                  "key": "feast",
+                  "value": "",
+                  "description": "Must be the same as in the first request.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Loads the batch after the previous one. Run **List saints (first batch)** first: it saves `next_cursor` into the `nextCursor` variable that this request sends.\n\nSend `q`, `feast` and `limit` exactly as in the first request. A cursor only works with the search it came from; with another one you get a `400` and should start again without a cursor.\n\nThere's no `total` in this response. When `next_cursor` is `null`, you've reached the end."
+          },
+          "response": [
+            {
+              "name": "Next 2 saints",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?limit=2&cursor=eyJuIjoiQWJhY2h1bSIsImkiOjUzNTd9",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "2"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "eyJuIjoiQWJhY2h1bSIsImkiOjUzNTd9"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"saints\": [\n    {\n      \"id\": 5351,\n      \"name\": \"Abadiu of Antinoe\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": true,\n      \"feast_day\": \"26 December\",\n      \"feast_month_day\": \"12-26\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Abadiu_of_Antinoe\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 5352,\n      \"name\": \"Abamun of Tarnut\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": true,\n      \"feast_day\": \"3 August (27 Epip )\",\n      \"feast_month_day\": \"08-03\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Abamun_of_Tarnut\",\n      \"reviewed\": false\n    }\n  ],\n  \"next_cursor\": \"eyJuIjoiQWJhbXVuIG9mIFRhcm51dCIsImkiOjUzNTJ9\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Has a list of saints and a next_cursor\", function () {",
+                  "    if (!Array.isArray(data.saints)) throw new Error(\"saints is not a list\");",
+                  "    if (!(\"next_cursor\" in data)) throw new Error(\"next_cursor is missing\");",
+                  "});",
+                  "// Saved for the \"Next batch\" and \"Get one saint\" requests",
+                  "pm.collectionVariables.set(\"nextCursor\", data.next_cursor || \"\");",
+                  "if (data.saints.length > 0) pm.collectionVariables.set(\"saintId\", String(data.saints[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search saints by name",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?q=john&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "john",
+                  "description": "Part of the name."
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Same endpoint as the list, with `q`. The search looks for the text anywhere in the name, ignoring case.\n\n- **Accents must match:** `maria` finds 32 saints, and `maría` finds 11 others. If your search box should ignore accents, tell the backend team; it can't be done reliably on the frontend.\n- **Only names are searched**, not notes or patronage.\n- **Typing:** wait about 300 ms after the last keystroke before sending, cancel the previous request, and start the list again without a cursor."
+          },
+          "response": [
+            {
+              "name": "Search for john",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?q=john&limit=3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "john"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"saints\": [\n    {\n      \"id\": 6351,\n      \"name\": \"John Almond\",\n      \"birth_date\": null,\n      \"death_date\": \"1612-12-05\",\n      \"martyred\": true,\n      \"feast_day\": \"5 December, 25 October (with the Forty Martyrs of England and Wales )\",\n      \"feast_month_day\": \"12-05\",\n      \"patronage\": \"Liverpool\",\n      \"url\": \"https://en.wikipedia.org/wiki/John_Almond_(martyr)\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 6352,\n      \"name\": \"John Berchmans\",\n      \"birth_date\": \"1599-03-13\",\n      \"death_date\": \"1621-08-13\",\n      \"martyred\": false,\n      \"feast_day\": \"26 November (after 1969); 13 August (until 1969)\",\n      \"feast_month_day\": \"11-26\",\n      \"patronage\": \"Ateneo de Manila University Ateneo de Naga University Ateneo de Davao University Ateneo de Zamboanga University SB College Changanasserry, Kerala, India Sacred Heart School - Ateneo de Cebu Xavier University - Ateneo de Cagayan\",\n      \"url\": \"https://en.wikipedia.org/wiki/John_Berchmans\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 6353,\n      \"name\": \"John Bosco\",\n      \"birth_date\": \"1815-08-16\",\n      \"death_date\": \"1888-01-31\",\n      \"martyred\": false,\n      \"feast_day\": \"31 January\",\n      \"feast_month_day\": \"01-31\",\n      \"patronage\": \"Christian apprentices editors publishers students young children magicians juvenile delinquents Piura , Peru Brasília , Brazil\",\n      \"url\": \"https://en.wikipedia.org/wiki/John_Bosco\",\n      \"reviewed\": false\n    }\n  ],\n  \"next_cursor\": \"eyJuIjoiSm9obiBCb3NjbyIsImkiOjYzNTMsInEiOiJqb2huIn0\",\n  \"total\": 54\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Has a list of saints and a next_cursor\", function () {",
+                  "    if (!Array.isArray(data.saints)) throw new Error(\"saints is not a list\");",
+                  "    if (!(\"next_cursor\" in data)) throw new Error(\"next_cursor is missing\");",
+                  "});",
+                  "// Saved for the \"Next batch\" and \"Get one saint\" requests",
+                  "pm.collectionVariables.set(\"nextCursor\", data.next_cursor || \"\");",
+                  "if (data.saints.length > 0) pm.collectionVariables.set(\"saintId\", String(data.saints[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saints of the day (by feast day)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?feast={{feastToday}}&limit=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "feast",
+                  "value": "{{feastToday}}",
+                  "description": "Set to today's month-day by the pre-request script."
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Lists the saints whose feast day is a given date, using `feast_month_day`. This request sets `feast` to **today in your time zone**, using the pre-request script; in the app, use the user's local date.\n\nAbout 150 saints have no feast day, so they never appear here. Some saints have different feast days in other calendars; this filter only uses the one in `feast_month_day`. The full text is in `feast_day`."
+          },
+          "response": [
+            {
+              "name": "Feast day 06-24",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?feast=06-24&limit=3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "feast",
+                      "value": "06-24"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"saints\": [\n    {\n      \"id\": 5743,\n      \"name\": \"Bartholomew of Farne\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": false,\n      \"feast_day\": \"24 June\",\n      \"feast_month_day\": \"06-24\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Bartholomew_of_Farne\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 6001,\n      \"name\": \"Cyriacus of Satala\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": true,\n      \"feast_day\": \"24 June\",\n      \"feast_month_day\": \"06-24\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Orentius_(martyr)\",\n      \"reviewed\": false\n    },\n    {\n      \"id\": 6002,\n      \"name\": \"Firminus of Satala\",\n      \"birth_date\": null,\n      \"death_date\": null,\n      \"martyred\": true,\n      \"feast_day\": \"24 June\",\n      \"feast_month_day\": \"06-24\",\n      \"patronage\": null,\n      \"url\": \"https://en.wikipedia.org/wiki/Orentius_(martyr)\",\n      \"reviewed\": false\n    }\n  ],\n  \"next_cursor\": \"eyJuIjoiRmlybWludXMgb2YgU2F0YWxhIiwiaSI6NjAwMiwiZiI6IjA2LTI0In0\",\n  \"total\": 9\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Today's date as month-day, such as 06-24, in your time zone",
+                  "const now = new Date();",
+                  "const pad = n => String(n).padStart(2, \"0\");",
+                  "pm.collectionVariables.set(\"feastToday\", pad(now.getMonth() + 1) + \"-\" + pad(now.getDate()));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Has a list of saints and a next_cursor\", function () {",
+                  "    if (!Array.isArray(data.saints)) throw new Error(\"saints is not a list\");",
+                  "    if (!(\"next_cursor\" in data)) throw new Error(\"next_cursor is missing\");",
+                  "});",
+                  "// Saved for the \"Next batch\" and \"Get one saint\" requests",
+                  "pm.collectionVariables.set(\"nextCursor\", data.next_cursor || \"\");",
+                  "if (data.saints.length > 0) pm.collectionVariables.set(\"saintId\", String(data.saints[0].id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get one saint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints/{{saintId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints",
+                "{{saintId}}"
+              ]
+            },
+            "description": "Returns everything about one saint: the list fields plus the ones below. Uses the `saintId` variable, which the list requests set to the first saint they return.\n\n| Field | Type | Notes |\n|---|---|---|\n| `beatified_date` | string or null | `YYYY-MM-DD`. |\n| `canonization_date` | string or null | `YYYY-MM-DD`. Null for most early saints, who were never formally canonized. |\n| `age_at_death` | number or null | |\n| `notes` | string or null | Plain text, not HTML. See below. |\n\n### About `notes`\n- **Plain text with line breaks:** show it with `white-space: pre-line`, or split it on blank lines into paragraphs. Never insert it as HTML.\n- **Length:** usually a few thousand characters, sometimes much more. Show a short preview in lists, and load the full text on the detail page only.\n- **Citation markers:** it contains Wikipedia footnote numbers like `[2]`, without the footnotes. Remove them with `notes.replace(/\\[\\d+\\]/g, \"\")`.\n- **Licence:** most of the text comes from Wikipedia, under CC BY-SA 4.0. Wherever you show it, credit Wikipedia, link to the saint's `url`, and mention the licence.\n\nA missing or non-numeric ID returns `404`."
+          },
+          "response": [
+            {
+              "name": "Adjutor",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints/5413",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints",
+                    "5413"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"id\": 5413,\n  \"name\": \"Adjutor\",\n  \"birth_date\": \"1073-06-24\",\n  \"death_date\": \"1131-04-30\",\n  \"martyred\": false,\n  \"feast_day\": \"April 30\",\n  \"feast_month_day\": \"04-30\",\n  \"patronage\": \"swimmers , boaters , drowning victims , Vernon\",\n  \"url\": \"https://en.wikipedia.org/wiki/Adjutor\",\n  \"reviewed\": false,\n  \"beatified_date\": null,\n  \"canonization_date\": null,\n  \"age_at_death\": 57,\n  \"notes\": \"Adjutor (died April 30, 1131) is venerated as a saint by the Catholic Church. He is credited to be the patron saint of swimmers, boaters, and drowning victims,[2] and the patron saint of Vernon, France.  Adjutor was born in Vernon, France, on July 24, 1073, where he was made a knight in the First Cr… (shortened for this example)\"\n}"
+            },
+            {
+              "name": "Not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints",
+                    "999999999"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"error\": \"saint not found\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });",
+                  "const saint = pm.response.json();",
+                  "pm.test(\"Has the detail fields\", function () {",
+                  "    for (const key of [\"id\", \"name\", \"notes\", \"beatified_date\", \"canonization_date\", \"age_at_death\"]) {",
+                  "        if (!(key in saint)) throw new Error(key + \" is missing\");",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "description": "Examples of every error the API returns. All errors have the same shape: `{\"error\": \"message\"}`.",
+      "item": [
+        {
+          "name": "Invalid limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?limit=500",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "500"
+                }
+              ]
+            },
+            "description": "`limit` must be a number from 1 to 100. Returns `400`."
+          },
+          "response": [
+            {
+              "name": "Invalid limit",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?limit=500",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "500"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"error\": \"limit must be a number from 1 to 100\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 400\", function () { if (pm.response.code !== 400) throw new Error(\"Got \" + pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid cursor",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?cursor=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": "A cursor that was changed, cut short, or belongs to another search returns `400`. Start the list again without a cursor."
+          },
+          "response": [
+            {
+              "name": "Invalid cursor",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?cursor=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "cursor",
+                      "value": "abc"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"error\": \"cursor is not valid, start the list again without it\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 400\", function () { if (pm.response.code !== 400) throw new Error(\"Got \" + pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid feast day",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints?feast=6-24",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints"
+              ],
+              "query": [
+                {
+                  "key": "feast",
+                  "value": "6-24"
+                }
+              ]
+            },
+            "description": "`feast` needs two digits for both the month and the day: `06-24`, not `6-24`. Returns `400`."
+          },
+          "response": [
+            {
+              "name": "Invalid feast day",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints?feast=6-24",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints"
+                  ],
+                  "query": [
+                    {
+                      "key": "feast",
+                      "value": "6-24"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"error\": \"feast must be a month and day, such as 06-24\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 400\", function () { if (pm.response.code !== 400) throw new Error(\"Got \" + pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Saint not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/saints/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "saints",
+                "999999999"
+              ]
+            },
+            "description": "An ID that doesn't exist returns `404`. Show a \"saint not found\" page."
+          },
+          "response": [
+            {
+              "name": "Saint not found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/saints/999999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "saints",
+                    "999999999"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Access-Control-Allow-Origin",
+                  "value": "*"
+                }
+              ],
+              "body": "{\n  \"error\": \"saint not found\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns 404\", function () { if (pm.response.code !== 404) throw new Error(\"Got \" + pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/healthz",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "healthz"
+          ]
+        },
+        "description": "Returns `ok` as plain text when the server is running. It doesn't check the database. Calling it is also a quick way to wake the API up (see \"Slow first request\" in the collection overview)."
+      },
+      "response": [
+        {
+          "name": "Running",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/healthz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "healthz"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "text",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "text/plain; charset=utf-8"
+            }
+          ],
+          "body": "ok"
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Returns 200\", function () { if (pm.response.code !== 200) throw new Error(\"Got \" + pm.response.code); });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://bibliotheca-api.onrender.com",
+      "type": "string"
+    },
+    {
+      "key": "nextCursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "saintId",
+      "value": "5413",
+      "type": "string"
+    },
+    {
+      "key": "feastToday",
+      "value": "06-24",
+      "type": "string"
+    }
+  ]
+}
