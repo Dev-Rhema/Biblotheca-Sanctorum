@@ -40,9 +40,9 @@ async function loadAll() {
     if (fresh.length > saints.length || !cursor) {
       saints = fresh.map(withPicture);
       listeners.forEach((listener) => listener());
+      localStorage.setItem("saints", JSON.stringify(fresh));
     }
   } while (cursor);
-  localStorage.setItem("saints", JSON.stringify(fresh));
 }
 
 loadAll();
