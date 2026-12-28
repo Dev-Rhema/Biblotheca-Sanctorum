@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import fallback from "./data/Fallback.png";
 
 const API = "https://bibliotheca-api.onrender.com/api/v1/saints?limit=100";
@@ -9,8 +9,10 @@ const withPicture = (saint) => ({
 });
 
 async function getPage(cursor) {
-  const response = await fetch(cursor ? `${API}&cursor=${cursor}` : API);
-  if (!response.ok) {
+  const response = await fetch(cursor ? `${API}&cursor=${cursor}` : API).catch(
+    () => null,
+  );
+  if (!response?.ok) {
     await new Promise((resolve) => setTimeout(resolve, 3000));
     return getPage(cursor);
   }
@@ -51,3 +53,14 @@ const subscribe = (listener) => {
 };
 
 export const useSaints = () => useSyncExternalStore(subscribe, () => saints);
+
+const plain = (text) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export function useSearch(query) {
+  const saints = useSaints();
+  return useMemo(
+    () => saints.filter((saint) => plain(saint.name).includes(plain(query))),
+    [saints, query],
+  );
+}

@@ -22,7 +22,7 @@ const formatTime = () =>
     minute: "2-digit",
   });
 
-function Menu({ active, onChange }) {
+function Menu({ active, onChange, query, onSearch }) {
   const [time, setTime] = useState(formatTime);
   const [filtering, setFiltering] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -91,7 +91,12 @@ function Menu({ active, onChange }) {
           {searching && (
             <SearchBar
               origin={searchButton}
-              onClose={() => setSearching(false)}
+              query={query}
+              onSearch={onSearch}
+              onClose={() => {
+                setSearching(false);
+                onSearch("");
+              }}
             />
           )}
         </div>

@@ -1,13 +1,14 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CustomEase } from "gsap/CustomEase";
 import { Search, X } from "lucide-react";
+import { useSearch } from "../api";
 
 const ease = CustomEase.create("grow", "0.85,0,0.15,1");
 
-function SearchBar({ origin, onClose }) {
-  const [query, setQuery] = useState("");
+function SearchBar({ origin, query, onSearch, onClose }) {
+  const results = useSearch(query).length;
   const bar = useRef();
   const grow = useRef();
 
@@ -31,14 +32,14 @@ function SearchBar({ origin, onClose }) {
       <input
         autoFocus
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => onSearch(e.target.value)}
         placeholder="Enter the name of a saint"
         className="min-w-0 flex-1 bg-transparent text-[13px] text-white caret-white outline-none placeholder:text-[#4f4f4f]"
       />
       {query && (
         <>
           <span className="flex h-[18px] shrink-0 items-center rounded-full bg-[#2a2a2a] px-[7px] text-[10px] text-[#a3a3a3]">
-            0 results
+            {results} {results === 1 ? "result" : "results"}
           </span>
           <span className="h-[14px] w-px bg-[#2a2a2a]" />
         </>

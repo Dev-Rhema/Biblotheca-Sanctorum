@@ -11,11 +11,16 @@ import Globe from "./components/Globe/Globe";
 gsap.registerPlugin(CustomEase);
 
 const BARS = 8;
-const WIPE = { duration: 0.55, ease: CustomEase.create("wipe", "0.85,0,0.15,1"), stagger: 0.04 };
+const WIPE = {
+  duration: 0.55,
+  ease: CustomEase.create("wipe", "0.85,0,0.15,1"),
+  stagger: 0.04,
+};
 
 function App() {
   const [view, setView] = useState(0);
   const [tab, setTab] = useState(0);
+  const [query, setQuery] = useState("");
   const bars = useRef([]);
   const wipe = useRef();
 
@@ -43,7 +48,7 @@ function App() {
           <Spotlight />
         </>
       )}
-      {view === 2 && <List />}
+      {view === 2 && <List query={query} />}
       <Header />
       <div className="pointer-events-none fixed inset-0 flex flex-col">
         {Array.from({ length: BARS }, (_, i) => (
@@ -56,7 +61,7 @@ function App() {
           />
         ))}
       </div>
-      <Menu active={tab} onChange={go} />
+      <Menu active={tab} onChange={go} query={query} onSearch={setQuery} />
     </main>
   );
 }

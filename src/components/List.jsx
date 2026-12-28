@@ -1,8 +1,14 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ScrollToPlugin } from "gsap/ScrollToPlugin";
-import { useSaints } from "../api";
+import { useSaints, useSearch } from "../api";
 import flag from "./ListFlag.svg";
 
 gsap.registerPlugin(useGSAP, ScrollToPlugin);
@@ -53,15 +59,17 @@ const byLetter = (saints) =>
     ),
   );
 
-function List() {
-  const saints = useSaints();
+function List({ query }) {
+  const search = useDeferredValue(query);
+  const loaded = useSaints().length > 0;
+  const saints = useSearch(search);
   if (!saints.length)
     return (
       <p className="fixed inset-0 flex items-center justify-center font-mono text-sm text-white/50">
-        Loading saints…
+        {loaded ? "No saints found" : "Loading saints…"}
       </p>
     );
-  return <Sections saints={saints} />;
+  return <Sections key={search} saints={saints} />;
 }
 
 function Sections({ saints }) {

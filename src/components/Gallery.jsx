@@ -328,8 +328,11 @@ function Controller() {
       e.preventDefault();
       const touches = [...e.touches];
       if (touches.length === 1 && s.touches[0]) {
-        s.target.x -= (touches[0].clientX - s.touches[0].clientX) * 0.02;
-        s.target.y += (touches[0].clientY - s.touches[0].clientY) * 0.02;
+        const dx = touches[0].clientX - s.touches[0].clientX;
+        const dy = touches[0].clientY - s.touches[0].clientY;
+        s.target.x -= dx * 0.02;
+        s.target.y += dy * 0.02;
+        s.scroll -= Math.hypot(dx, dy) * 0.006;
       } else if (touches.length === 2 && s.pinch) {
         s.scroll += (s.pinch - distance(touches)) * 0.006;
         s.pinch = distance(touches);
