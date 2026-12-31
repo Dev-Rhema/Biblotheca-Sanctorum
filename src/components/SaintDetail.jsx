@@ -44,7 +44,7 @@ function Facts({ saint }) {
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap items-center gap-2 text-lg">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-lg">
         {facts.map((fact, i) => (
           <span key={i} className="flex items-center gap-2">
             {i > 0 && <span className="size-1 rounded-full bg-[#4f4f4f]" />}
@@ -54,8 +54,8 @@ function Facts({ saint }) {
       </div>
       {saint.canonization_date && (
         <>
-          <p className="mt-4 text-sm text-[#5c5c5c]">Canonized On</p>
-          <p className="mt-2 font-mono tracking-[0.1em]">
+          <p className="mt-3 text-sm text-[#5c5c5c]">Canonized On</p>
+          <p className="mt-1 font-mono tracking-[0.1em]">
             {fullDate(saint.canonization_date)}
           </p>
         </>
@@ -76,15 +76,15 @@ function NextSaint({ id, onOpen }) {
       <img
         src={saint.picture}
         alt={saint.name}
-        className="mt-4 aspect-square min-h-0 w-full shrink object-cover object-top"
+        className="mt-4 aspect-square min-h-0 w-full shrink object-contain object-left-top"
       />
-      <h2 className="mt-10 font-serif text-5xl leading-[1.12] max-md:mt-6 max-md:text-[40px] md:max-xl:text-[40px]">
+      <h2 className="mt-6 font-serif text-5xl leading-[1.12] max-md:mt-4 max-md:text-[40px] md:max-xl:text-[40px]">
         Saint {saint.name}
       </h2>
       <Facts saint={saint} />
       <button
         onClick={() => onOpen(saint.id)}
-        className="mt-6 flex cursor-pointer items-center gap-3 self-start text-xl font-medium"
+        className="mt-4 flex cursor-pointer items-center gap-3 self-start text-xl font-medium"
       >
         Learn More
         <ArrowRight size={22} />
@@ -132,18 +132,16 @@ function SaintDetail({ id, onBack, onOpen }) {
           <img
             src={saint.picture}
             alt={saint.name}
-            className="min-h-[120px] w-full flex-1 object-cover object-top"
+            className="min-h-[120px] w-full flex-1 object-contain object-left-top"
           />
-          <h1 className="mt-10 font-serif text-5xl leading-[1.12] max-md:mt-6 max-md:text-[40px] md:max-xl:text-[40px]">
+          <h1 className="mt-6 font-serif text-5xl leading-[1.12] max-md:mt-4 max-md:text-[40px] md:max-xl:text-[40px]">
             Saint {saint.name}
           </h1>
           <Facts saint={saint} />
           {saint.patronage && (
             <>
-              <p className="mt-4 text-sm text-[#5c5c5c]">Patron Of:</p>
-              <p title={saint.patronage} className="mt-2 truncate">
-                {saint.patronage}
-              </p>
+              <p className="mt-3 text-sm text-[#5c5c5c]">Patron Of:</p>
+              <p className="mt-1">{saint.patronage}</p>
             </>
           )}
         </div>
