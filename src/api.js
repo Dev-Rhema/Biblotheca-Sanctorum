@@ -1,23 +1,28 @@
 import { useMemo, useSyncExternalStore } from "react";
 import fallback from "./data/Fallback.png";
 
-const API = "https://bibliotheca-api.onrender.com/api/v1/saints?limit=100";
+const API = "https://bibliotheca-api.onrender.com/api/v1/saints";
 
 const withPicture = (saint) => ({
   ...saint,
   picture: saint.cover_image?.thumbnail_url ?? fallback,
 });
 
-async function getPage(cursor) {
-  const response = await fetch(cursor ? `${API}&cursor=${cursor}` : API).catch(
-    () => null,
-  );
+async function get(url) {
+  const response = await fetch(url).catch(() => null);
   if (!response?.ok) {
     await new Promise((resolve) => setTimeout(resolve, 3000));
-    return getPage(cursor);
+    return get(url);
   }
   return response.json();
 }
+
+const getPage = (cursor) =>
+  get(`${API}?limit=100${cursor ? `&cursor=${cursor}` : ""}`);
+
+const details = {};
+export const getSaint = (id) =>
+  (details[id] ??= get(`${API}/${id}`).then(withPicture));
 
 const firstPage = getPage();
 

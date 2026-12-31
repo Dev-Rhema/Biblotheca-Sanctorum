@@ -59,7 +59,7 @@ const byLetter = (saints) =>
     ),
   );
 
-function List({ query }) {
+function List({ query, onOpen }) {
   const search = useDeferredValue(query);
   const loaded = useSaints().length > 0;
   const saints = useSearch(search);
@@ -69,10 +69,10 @@ function List({ query }) {
         {loaded ? "No saints found" : "Loading saints…"}
       </p>
     );
-  return <Sections key={search} saints={saints} />;
+  return <Sections key={search} saints={saints} onOpen={onOpen} />;
 }
 
-function Sections({ saints }) {
+function Sections({ saints, onOpen }) {
   const sections = useMemo(() => byLetter(saints), [saints]);
   const [active, setActive] = useState(sections[0][0]);
   const scroller = useRef();
@@ -162,6 +162,22 @@ function Sections({ saints }) {
       <div
         ref={scroller}
         onScroll={update}
+        onClick={(e) => {
+          const inside = (el) => {
+            const r = el.getBoundingClientRect();
+            return (
+              e.clientX >= r.left &&
+              e.clientX <= r.right &&
+              e.clientY >= r.top &&
+              e.clientY <= r.bottom
+            );
+          };
+          if (!inside(panel.current)) return;
+          const row = [...contents.current[1].querySelectorAll("li")].find(
+            inside,
+          );
+          if (row) onOpen(Number(row.dataset.id));
+        }}
         className="fixed inset-0 overflow-y-auto [scrollbar-width:none]"
       >
         <div ref={spacer} />
@@ -195,6 +211,7 @@ function Sections({ saints }) {
                         {group.map((saint) => (
                           <li
                             key={saint.id}
+                            data-id={saint.id}
                             className="flex h-[60px] break-inside-avoid items-center gap-4 border-b border-[#1d1d1d] max-md:h-[52px] max-md:gap-3"
                           >
                             <img

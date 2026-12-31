@@ -1,9 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..700&family=Chivo+Mono&display=swap");
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Kingcross";
+  src: url("/KINGC___.TTF");
+}
+
 @theme {
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: "Chivo Mono", monospace;
   --font-serif: "Bodoni Moda", Didot, serif;
+  --font-initial: "Kingcross", serif;
   --breakpoint-xs: 27.5rem;
 }
