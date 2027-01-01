@@ -95,7 +95,7 @@ function App() {
           />
         ))}
       </div>
-      <Menu active={tab} onChange={go} query={query} onSearch={setQuery} />
+      {!saint && <Menu active={tab} onChange={go} query={query} onSearch={setQuery} />}
     </main>
   );
 }
