@@ -157,26 +157,31 @@ function Sections({ saints, onOpen }) {
     });
   };
 
+  const rowAt = (e) => {
+    const inside = (el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        e.clientX >= r.left &&
+        e.clientX <= r.right &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom
+      );
+    };
+    if (!inside(panel.current)) return;
+    return [...contents.current[1].querySelectorAll("li")].find(inside);
+  };
+
   return (
     <>
       <div
         ref={scroller}
         onScroll={update}
         onClick={(e) => {
-          const inside = (el) => {
-            const r = el.getBoundingClientRect();
-            return (
-              e.clientX >= r.left &&
-              e.clientX <= r.right &&
-              e.clientY >= r.top &&
-              e.clientY <= r.bottom
-            );
-          };
-          if (!inside(panel.current)) return;
-          const row = [...contents.current[1].querySelectorAll("li")].find(
-            inside,
-          );
+          const row = rowAt(e);
           if (row) onOpen(Number(row.dataset.id));
+        }}
+        onMouseMove={(e) => {
+          e.currentTarget.style.cursor = rowAt(e) ? "pointer" : "";
         }}
         className="fixed inset-0 overflow-y-auto [scrollbar-width:none]"
       >
